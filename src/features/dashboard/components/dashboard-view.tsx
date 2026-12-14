@@ -6,6 +6,7 @@ import { Card, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useCategoriesById } from "@/features/categories/hooks/use-categories";
 import { HealthScoreCard } from "@/features/health/components/health-score-card";
 import { InsightsPanel } from "@/features/insights/components/insights-panel";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
 import { monthRange } from "@/lib/finance/calendar-date";
 import { useDashboardSummary } from "../hooks/use-dashboard-summary";
@@ -20,6 +21,7 @@ export function DashboardView({
   month: string;
   onMonthChange: (month: string) => void;
 }) {
+  const { t, href } = useI18n();
   const summary = useDashboardSummary(month);
   const categoriesById = useCategoriesById();
   const { start, end } = monthRange(month);
@@ -29,10 +31,10 @@ export function DashboardView({
       <MonthSwitcher month={month} onMonthChange={onMonthChange} />
 
       {summary.isPending ? (
-        <TableSkeleton rows={3} label="Loading summary" />
+        <TableSkeleton rows={3} label={t.dashboard.loading} />
       ) : summary.isError ? (
         <ErrorState
-          message={describeError(summary.error)}
+          message={describeError(summary.error, t.errors)}
           onRetry={() => void summary.refetch()}
         />
       ) : (
@@ -46,13 +48,17 @@ export function DashboardView({
               <IncomeExpenseChart trend={summary.data.trend} />
             </Card>
             <Card className="viz-root">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-medium">Top spending</h3>
+              <div className="mb-5 flex items-center justify-between">
+                <h3 className="text-base font-semibold tracking-tight text-ink">
+                  {t.dashboard.topSpending}
+                </h3>
                 <Link
-                  href={`/transactions?type=EXPENSE&startDate=${start}&endDate=${end}`}
-                  className="text-xs font-medium text-emerald-700 underline dark:text-emerald-400"
+                  href={href(
+                    `/transactions?type=EXPENSE&startDate=${start}&endDate=${end}`,
+                  )}
+                  className="text-xs font-medium text-brand-soft-ink hover:underline"
                 >
-                  See all
+                  {t.dashboard.seeAll}
                 </Link>
               </div>
               <TopCategories
@@ -63,7 +69,9 @@ export function DashboardView({
           </div>
           <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
             <Card>
-              <h3 className="mb-3 text-sm font-medium">Insights</h3>
+              <h3 className="mb-4 text-base font-semibold tracking-tight text-ink">
+                {t.dashboard.insights}
+              </h3>
               <InsightsPanel month={month} />
             </Card>
             <Card>

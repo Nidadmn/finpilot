@@ -1,28 +1,105 @@
 @import "tailwindcss";
 
+/* Dark mode follows the .dark class on <html>, set before first paint. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. Components use the semantic names (bg-surface, text-ink-2,
+ * border-line), so light and dark are defined once, here.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f3f4f6;
+  --surface-3: #e9ebef;
+  --line: #e4e6eb;
+  --line-strong: #d1d5db;
+  --ink: #111827;
+  --ink-2: #4b5563;
+  --ink-3: #6b7280;
+  --brand: #0f9f6e;
+  --brand-strong: #0b7d57;
+  --brand-ink: #ffffff;
+  --brand-soft: #e7f7f0;
+  --brand-soft-ink: #0b6b4b;
+  --danger: #dc2626;
+  --danger-soft: #fdecec;
+  --danger-ink: #9f1d1d;
+  --ring: rgb(15 159 110 / 0.35);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #181c24;
+  --surface-3: #212632;
+  --line: #242a35;
+  --line-strong: #323a48;
+  --ink: #eef1f6;
+  --ink-2: #b4bcc9;
+  --ink-3: #8b95a6;
+  --brand: #22c58b;
+  --brand-strong: #3fd9a0;
+  --brand-ink: #04261a;
+  --brand-soft: rgb(34 197 139 / 0.12);
+  --brand-soft-ink: #7fe3bd;
+  --danger: #f87171;
+  --danger-soft: rgb(248 113 113 / 0.12);
+  --danger-ink: #fca5a5;
+  --ring: rgb(34 197 139 / 0.4);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-ink: var(--brand-soft-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--canvas);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Keyboard focus is always visible and always the same. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--brand-soft);
+  color: var(--ink);
 }
 
 /* Status colors are fixed across themes and always paired with an icon + label. */
@@ -34,27 +111,33 @@ body {
   --status-info: #71717a;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --status-info: #a1a1aa;
-  }
+.dark {
+  --status-info: #a1a1aa;
 }
 
 /* Chart roles (dataviz reference palette, slots 1-2; validated light and dark). */
 .viz-root {
   --series-1: #257de0; /* income */
   --series-2: #f47230; /* expense */
-  --viz-grid: #e4e4e7;
-  --viz-axis: #71717a;
+  --viz-grid: #e4e6eb;
+  --viz-axis: #6b7280;
   --viz-surface: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  .viz-root {
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --viz-grid: #27272a;
-    --viz-axis: #a1a1aa;
-    --viz-surface: #18181b;
+.dark .viz-root,
+.dark.viz-root {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --viz-grid: #242a35;
+  --viz-axis: #8b95a6;
+  --viz-surface: #12151c;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

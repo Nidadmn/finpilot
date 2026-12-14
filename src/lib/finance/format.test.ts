@@ -9,27 +9,54 @@ import {
   formatMonthKey,
   formatShortMonth,
   formatSignedMoney,
+  getFormat,
 } from "./format";
 
-describe("formatMoney", () => {
+const tr = getFormat("tr");
+
+describe("money in Turkish", () => {
   it.each([
     [125050, "₺1.250,50"],
     [5, "₺0,05"],
     [0, "₺0,00"],
     [350000000, "₺3.500.000,00"],
   ])("formats %i as %s", (minor, expected) => {
-    expect(formatMoney(minor)).toBe(expected);
+    expect(tr.money(minor)).toBe(expected);
   });
 
   it("formats negative amounts", () => {
-    expect(formatMoney(-100000)).toBe("-₺1.000,00");
+    expect(tr.money(-100000)).toBe("-₺1.000,00");
+  });
+});
+
+describe("money in English", () => {
+  it.each([
+    [125050, "₺1,250.50"],
+    [5, "₺0.05"],
+    [350000000, "₺3,500,000.00"],
+  ])("formats %i as %s", (minor, expected) => {
+    expect(formatMoney(minor)).toBe(expected);
+  });
+});
+
+describe("dates and percentages per language", () => {
+  const date = parseCalendarDate("2026-11-12");
+  it("writes dates and months in the UI language", () => {
+    expect(tr.date(date)).toBe("12 Kas 2026");
+    expect(tr.monthKey("2026-11")).toBe("Kasım 2026");
+    expect(getFormat("en").date(date)).toBe("12 Nov 2026");
+  });
+  it("puts the percent sign where each language expects it", () => {
+    expect(tr.percent(0.12)).toBe("%12");
+    expect(getFormat("en").percent(0.12)).toBe("12%");
+    expect(tr.signedPercent(0.12)).toBe("+%12");
   });
 });
 
 describe("formatSignedMoney", () => {
   it("marks income with + and expense with a minus sign", () => {
-    expect(formatSignedMoney(25050, "INCOME")).toBe("+₺250,50");
-    expect(formatSignedMoney(25050, "EXPENSE")).toBe("−₺250,50");
+    expect(formatSignedMoney(25050, "INCOME")).toBe("+₺250.50");
+    expect(tr.signedMoney(25050, "EXPENSE")).toBe("−₺250,50");
   });
 });
 

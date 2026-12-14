@@ -24,11 +24,11 @@ describe("RecurringView", () => {
     expect(row("Metro card top-up")).toHaveTextContent("Overdue");
     expect(row("Website hosting")).toHaveTextContent("20 Nov 2026 · in 6 days");
     expect(row("Website hosting")).toHaveTextContent("Due soon");
-    expect(row("Monthly Salary")).toHaveTextContent("+₺35.000,00");
+    expect(row("Monthly Salary")).toHaveTextContent("+₺35,000.00");
     expect(row("Online course")).toHaveTextContent("Ended");
 
     expect(screen.getByText(/Still to pay through 14 Dec 2026/)).toBeInTheDocument();
-    expect(screen.getByText("₺14.399,99", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("₺14,399.99", { exact: false })).toBeInTheDocument();
   });
 
   it("offers Record payment only when a payment is due", async () => {
@@ -52,7 +52,7 @@ describe("RecurringView", () => {
       expect(row("Metro card top-up")).toHaveTextContent("16 Nov 2026 · in 2 days"),
     );
     expect(onMessage).toHaveBeenCalledWith(
-      "Recorded “Metro card top-up” (₺250,00) as a transaction.",
+      "Recorded “Metro card top-up” (₺250.00) as a transaction.",
     );
     expect(
       db.transactions.all().filter((t) => t.recurringId === "rec_metro"),

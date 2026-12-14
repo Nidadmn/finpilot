@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { useI18n } from "@/i18n/i18n-provider";
 import { useCategories } from "@/features/categories/hooks/use-categories";
 import { toCalendarDate } from "@/lib/finance/calendar-date";
 import { useCreateTransaction } from "../hooks/use-transaction-mutations";
@@ -15,6 +17,7 @@ export function AddTransactionDialog({
 }: {
   onCreated?: (transaction: Transaction) => void;
 }) {
+  const { t } = useI18n();
   const [defaults, setDefaults] = useState<TransactionFormInput | null>(null);
   const categories = useCategories();
   const create = useCreateTransaction();
@@ -34,18 +37,19 @@ export function AddTransactionDialog({
   return (
     <>
       <Button variant="primary" onClick={open}>
-        Add transaction
+        <Plus aria-hidden />
+        {t.transactions.add}
       </Button>
       <Modal
         open={defaults !== null}
-        title="Add transaction"
+        title={t.transactions.add}
         onClose={() => setDefaults(null)}
       >
         {defaults && (
           <TransactionForm
             categories={categories.data ?? []}
             defaultValues={defaults}
-            submitLabel="Add transaction"
+            submitLabel={t.transactions.add}
             onCancel={() => setDefaults(null)}
             onSubmit={async (values) => {
               const created = await create.mutateAsync(toCreateInput(values));

@@ -1,4 +1,8 @@
+"use client";
+
+import { CircleAlert, Inbox } from "lucide-react";
 import type { ReactNode } from "react";
+import { useI18n } from "@/i18n/i18n-provider";
 import { Button } from "./button";
 
 export function EmptyState({
@@ -11,10 +15,13 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-300 px-6 py-12 text-center dark:border-zinc-700">
-      <p className="font-medium text-zinc-900 dark:text-zinc-100">{title}</p>
-      {description && <p className="text-sm text-zinc-500">{description}</p>}
-      {action && <div className="mt-2">{action}</div>}
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
+      <span className="mb-1 grid size-11 place-items-center rounded-full bg-surface-2 text-ink-3">
+        <Inbox aria-hidden className="size-5" />
+      </span>
+      <p className="font-medium text-ink">{title}</p>
+      {description && <p className="max-w-sm text-sm text-ink-3">{description}</p>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }
@@ -26,13 +33,15 @@ export function ErrorState({
   message: string;
   onRetry?: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-6 py-10 text-center dark:border-red-900 dark:bg-red-950/40"
+      className="flex flex-col items-center gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-6 py-10 text-center"
     >
-      <p className="text-sm text-red-800 dark:text-red-200">{message}</p>
-      {onRetry && <Button onClick={onRetry}>Try again</Button>}
+      <CircleAlert aria-hidden className="size-6 text-danger" />
+      <p className="text-sm text-danger-ink">{message}</p>
+      {onRetry && <Button onClick={onRetry}>{t.common.tryAgain}</Button>}
     </div>
   );
 }
@@ -42,10 +51,7 @@ export function TableSkeleton({ rows = 5, label }: { rows?: number; label: strin
   return (
     <div role="status" aria-label={label} className="space-y-2">
       {Array.from({ length: rows }, (_, i) => (
-        <div
-          key={i}
-          className="h-11 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800"
-        />
+        <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-3/70" />
       ))}
     </div>
   );
@@ -60,9 +66,34 @@ export function Card({
 }) {
   return (
     <div
-      className={`rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 ${className}`}
+      className={`rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6 ${className}`}
     >
       {children}
+    </div>
+  );
+}
+
+/** A card's title row: heading on the left, an optional control on the right. */
+export function CardHeader({
+  title,
+  description,
+  action,
+  id,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  id?: string;
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 id={id} className="text-base font-semibold tracking-tight text-ink">
+          {title}
+        </h2>
+        {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
+      </div>
+      {action}
     </div>
   );
 }

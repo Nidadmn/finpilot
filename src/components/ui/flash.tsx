@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 /** A short confirmation ("Added Coffee") that screen readers announce too. */
@@ -17,8 +18,9 @@ export function useFlash(durationMs = 4000) {
     <p
       role="status"
       aria-live="polite"
-      className="min-h-5 text-sm text-emerald-700 dark:text-emerald-400"
+      className="flex min-h-5 items-center gap-1.5 text-sm font-medium text-brand-soft-ink"
     >
+      {message && <Check aria-hidden className="size-4 text-brand" />}
       {message}
     </p>
   );

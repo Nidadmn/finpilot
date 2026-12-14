@@ -29,12 +29,12 @@ describe("GoalsView", () => {
     expect(card("Emergency fund")).toHaveTextContent("On track");
     expect(card("Emergency fund")).toHaveTextContent("Due 30 Apr 2027 · 6 months left");
     expect(card("Emergency fund")).toHaveTextContent(
-      "Save ₺4.166,67 a month to finish on time.",
+      "Save ₺4,166.67 a month to finish on time.",
     );
 
     expect(card("Summer holiday")).toHaveTextContent("Behind schedule");
     expect(card("Summer holiday")).toHaveTextContent(
-      "A steady pace would have ₺6.776,55 by now.",
+      "A steady pace would have ₺6,776.55 by now.",
     );
 
     expect(card("New laptop")).toHaveTextContent("Completed");
@@ -43,7 +43,7 @@ describe("GoalsView", () => {
     expect(card("Wedding gift")).toHaveTextContent("No deadline");
     expect(within(card("Wedding gift")).getByRole("meter")).toHaveAttribute(
       "aria-valuetext",
-      "₺1.000,00 of ₺3.000,00, 33%",
+      "₺1,000.00 of ₺3,000.00, 33%",
     );
   });
 
@@ -57,7 +57,7 @@ describe("GoalsView", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add money" }));
 
     await waitFor(() => expect(card("Summer holiday")).toHaveTextContent("On track"));
-    expect(onMessage).toHaveBeenCalledWith("Added ₺4.000,00 to “Summer holiday”.");
+    expect(onMessage).toHaveBeenCalledWith("Added ₺4,000.00 to “Summer holiday”.");
   });
 
   it("shows the server's reason when the date is in the future", async () => {
@@ -87,7 +87,7 @@ describe("GoalsView", () => {
 
     await waitFor(() => expect(card("Camera")).toHaveTextContent("No deadline"));
     expect(card("Camera")).toHaveTextContent(
-      "₺15.000,00 to go. Add a target date to get a monthly plan.",
+      "₺15,000.00 to go. Add a target date to get a monthly plan.",
     );
     expect(onMessage).toHaveBeenCalledWith("Added “Camera”.");
   });

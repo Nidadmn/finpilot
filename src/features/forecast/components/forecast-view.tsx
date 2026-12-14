@@ -3,8 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Card, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
-import { formatCalendarDate, formatMoney } from "@/lib/finance/format";
 import { useForecast } from "../hooks/use-forecast";
 import {
   FORECAST_HORIZONS,
@@ -24,66 +24,69 @@ function Tile({
 }) {
   return (
     <Card>
-      <p className="text-sm text-zinc-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {note && <div className="mt-1 text-xs text-zinc-500">{note}</div>}
+      <p className="text-sm font-medium text-ink-3">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-ink tabular-nums">
+        {value}
+      </p>
+      {note && <div className="mt-1.5 text-xs text-ink-3">{note}</div>}
     </Card>
   );
 }
 
 function Assumptions({ forecast }: { forecast: ForecastData }) {
+  const { t, f } = useI18n();
+  const text = t.forecast.assumptions;
   const a = forecast.assumptions;
-  const perDay = (x: number) => formatMoney(Math.round(x));
+  const perDay = (x: number) => f.money(Math.round(x));
   return (
-    <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+    <ul className="list-disc space-y-2 pl-5 text-sm text-ink-2 marker:text-ink-3">
       <li>
-        Everyday money is the average of the last {a.historyDays} days: about{" "}
-        {perDay(a.variableExpensePerDay)} spent and {perDay(a.variableIncomePerDay)} of
-        irregular income a day.
+        {text.average(
+          a.historyDays,
+          perDay(a.variableExpensePerDay),
+          perDay(a.variableIncomePerDay),
+        )}
       </li>
       <li>
-        Recurring payments are placed on their due dates.
-        {a.excludedRecurring > 0 &&
-          ` ${a.excludedRecurring} past transaction${a.excludedRecurring === 1 ? " was" : "s were"} recorded from them, so ${a.excludedRecurring === 1 ? "it is" : "they are"} left out of the average to avoid counting ${a.excludedRecurring === 1 ? "it" : "them"} twice.`}
+        {text.recurring}
+        {a.excludedRecurring > 0 && text.excluded(a.excludedRecurring)}
       </li>
-      <li>
-        Conservative: no irregular income, and everyday spending{" "}
-        {Math.round(a.conservativeBuffer * 100)}% higher.
-      </li>
-      {a.limitedHistory && (
-        <li className="font-medium text-zinc-800 dark:text-zinc-200">
-          With under four weeks of history, treat these averages as rough.
-        </li>
-      )}
+      <li>{text.conservative(Math.round(a.conservativeBuffer * 100))}</li>
+      {a.limitedHistory && <li className="font-medium text-ink">{text.limited}</li>}
     </ul>
   );
 }
 
 export function ForecastView() {
+  const { t } = useI18n();
   const [days, setDays] = useState<ForecastHorizon>(90);
   const forecast = useForecast(days);
 
   return (
     <div className="space-y-6">
-      <div role="group" aria-label="Forecast length" className="flex gap-2">
+      <div
+        role="group"
+        aria-label={t.forecast.length}
+        className="inline-flex rounded-lg border border-line bg-surface p-0.5 shadow-card"
+      >
         {FORECAST_HORIZONS.map((h) => (
           <button
             key={h}
             type="button"
             aria-pressed={h === days}
             onClick={() => setDays(h)}
-            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50 aria-pressed:text-emerald-800 dark:border-zinc-700 dark:aria-pressed:bg-emerald-950 dark:aria-pressed:text-emerald-200"
+            className="h-8 rounded-md px-3 text-sm font-medium text-ink-3 transition-colors hover:text-ink aria-pressed:bg-surface-3 aria-pressed:text-ink"
           >
-            {h} days
+            {t.forecast.days(h)}
           </button>
         ))}
       </div>
 
       {forecast.isPending ? (
-        <TableSkeleton rows={4} label="Loading forecast" />
+        <TableSkeleton rows={4} label={t.forecast.loading} />
       ) : forecast.isError ? (
         <ErrorState
-          message={describeError(forecast.error)}
+          message={describeError(forecast.error, t.errors)}
           onRetry={() => void forecast.refetch()}
         />
       ) : (
@@ -94,33 +97,29 @@ export function ForecastView() {
 }
 
 function ForecastBody({ forecast, busy }: { forecast: ForecastData; busy: boolean }) {
+  const { t, f } = useI18n();
+  const text = t.forecast;
   const { base, conservative, horizonDays } = forecast;
   const negative = conservative.firstNegativeDate;
   return (
     <div aria-busy={busy} className={`space-y-6 ${busy ? "opacity-60" : ""}`}>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Today" value={formatMoney(forecast.startBalance)} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Tile label={text.today} value={f.money(forecast.startBalance)} />
+        <Tile label={text.inDaysBase(horizonDays)} value={f.money(base.endBalance)} />
         <Tile
-          label={`In ${horizonDays} days (base)`}
-          value={formatMoney(base.endBalance)}
+          label={text.inDaysConservative(horizonDays)}
+          value={f.money(conservative.endBalance)}
         />
         <Tile
-          label={`In ${horizonDays} days (conservative)`}
-          value={formatMoney(conservative.endBalance)}
-        />
-        <Tile
-          label="Lowest point (conservative)"
-          value={formatMoney(conservative.lowestBalance)}
+          label={text.lowest}
+          value={f.money(conservative.lowestBalance)}
           note={
-            <div className="space-y-1">
-              <p>On {formatCalendarDate(conservative.lowestDate)}</p>
+            <div className="space-y-1.5">
+              <p>{text.on(f.date(conservative.lowestDate))}</p>
               {negative ? (
-                <StatusBadge
-                  tone="critical"
-                  label={`Below zero from ${formatCalendarDate(negative)}`}
-                />
+                <StatusBadge tone="critical" label={text.belowZero(f.date(negative))} />
               ) : (
-                <StatusBadge tone="good" label="Stays above zero" />
+                <StatusBadge tone="good" label={text.aboveZero} />
               )}
             </div>
           }
@@ -133,49 +132,51 @@ function ForecastBody({ forecast, busy }: { forecast: ForecastData; busy: boolea
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <h3 className="mb-3 text-sm font-medium">How this is worked out</h3>
+          <h3 className="mb-4 text-base font-semibold tracking-tight text-ink">
+            {text.howTitle}
+          </h3>
           <Assumptions forecast={forecast} />
         </Card>
         <Card>
-          <h3 className="mb-3 text-sm font-medium">Known payments ahead</h3>
+          <h3 className="mb-4 text-base font-semibold tracking-tight text-ink">
+            {text.eventsTitle}
+          </h3>
           {forecast.events.length === 0 ? (
-            <p className="text-sm text-zinc-500">Nothing scheduled in this period.</p>
+            <p className="text-sm text-ink-3">{text.noEvents}</p>
           ) : (
             <table className="w-full text-left text-sm tabular-nums">
-              <caption className="sr-only">Known payments in the forecast period</caption>
-              <thead className="text-xs text-zinc-500">
+              <caption className="sr-only">{text.eventsCaption}</caption>
+              <thead className="text-xs text-ink-3">
                 <tr>
-                  <th scope="col" className="py-1 font-medium">
-                    Date
+                  <th scope="col" className="py-1.5 font-medium">
+                    {text.date}
                   </th>
-                  <th scope="col" className="py-1 font-medium">
-                    Payment
+                  <th scope="col" className="py-1.5 font-medium">
+                    {text.payment}
                   </th>
-                  <th scope="col" className="py-1 text-right font-medium">
-                    Amount
+                  <th scope="col" className="py-1.5 text-right font-medium">
+                    {text.amount}
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {forecast.events.map((e, i) => (
-                  <tr
-                    key={`${e.date}-${e.title}-${i}`}
-                    className="border-t border-zinc-100 dark:border-zinc-800"
-                  >
-                    <td className="py-1.5 pr-4 whitespace-nowrap">
-                      {formatCalendarDate(e.date)}
+                  <tr key={`${e.date}-${e.title}-${i}`} className="border-t border-line">
+                    <td className="py-2 pr-4 whitespace-nowrap text-ink-3">
+                      {f.date(e.date)}
                     </td>
-                    <th scope="row" className="py-1.5 pr-4 font-normal">
+                    <th scope="row" className="py-2 pr-4 font-normal text-ink">
                       {e.title}
                       {e.overdue && (
-                        <span className="ml-2 text-xs text-zinc-500">
-                          (overdue, assumed paid now)
+                        <span className="ml-2 text-xs text-ink-3">
+                          {text.overdueNote}
                         </span>
                       )}
                     </th>
-                    <td className="py-1.5 text-right whitespace-nowrap">
-                      {e.amount > 0 ? "+" : "−"}
-                      {formatMoney(Math.abs(e.amount))}
+                    <td
+                      className={`py-2 text-right font-medium whitespace-nowrap ${e.amount > 0 ? "text-brand-soft-ink" : "text-ink"}`}
+                    >
+                      {f.signedMoney(e.amount, e.amount > 0 ? "INCOME" : "EXPENSE")}
                     </td>
                   </tr>
                 ))}

@@ -8,7 +8,9 @@ import { server } from "@/mocks/server";
 import { renderWithClient } from "@/test/render";
 import { DashboardView } from "./dashboard-view";
 
-const tile = (label: string) => screen.getByText(label, { selector: "p" }).parentElement!;
+// The label sits in the tile's header row; the tile is that row's parent.
+const tile = (label: string) =>
+  screen.getByText(label, { selector: "p" }).parentElement!.parentElement!;
 const chartRow = (month: string) =>
   within(screen.getByRole("table", { name: "Income and expenses per month" }))
     .getByRole("rowheader", { name: month })
@@ -24,14 +26,14 @@ describe("DashboardView", () => {
     renderWithClient(<DashboardView month="2026-11" onMonthChange={() => {}} />);
     await screen.findByText("Balance");
 
-    expect(tile("Income")).toHaveTextContent("₺35.000,00");
+    expect(tile("Income")).toHaveTextContent("₺35,000.00");
     expect(tile("Income")).toHaveTextContent("-11% vs Oct");
-    expect(tile("Expenses")).toHaveTextContent("₺16.979,25");
-    expect(tile("Net")).toHaveTextContent("₺18.020,75");
+    expect(tile("Expenses")).toHaveTextContent("₺16,979.25");
+    expect(tile("Net")).toHaveTextContent("₺18,020.75");
     expect(tile("Net")).toHaveTextContent("51% of income saved");
-    expect(tile("Balance")).toHaveTextContent("₺85.200,50");
+    expect(tile("Balance")).toHaveTextContent("₺85,200.50");
 
-    expect(chartRow("October 2026")).toHaveTextContent("₺39.500,00");
+    expect(chartRow("October 2026")).toHaveTextContent("₺39,500.00");
     expect(await screen.findByText("Rent")).toBeInTheDocument();
   });
 
@@ -44,14 +46,14 @@ describe("DashboardView", () => {
       </>,
     );
     await screen.findByText("Balance");
-    expect(chartRow("November 2026")).toHaveTextContent("₺16.979,25");
+    expect(chartRow("November 2026")).toHaveTextContent("₺16,979.25");
 
     await user.click(screen.getByRole("button", { name: "Delete concert" }));
 
-    await waitFor(() => expect(tile("Expenses")).toHaveTextContent("₺16.180,25"));
-    expect(tile("Net")).toHaveTextContent("₺18.819,75");
-    expect(tile("Balance")).toHaveTextContent("₺85.999,50");
-    expect(chartRow("November 2026")).toHaveTextContent("₺16.180,25");
+    await waitFor(() => expect(tile("Expenses")).toHaveTextContent("₺16,180.25"));
+    expect(tile("Net")).toHaveTextContent("₺18,819.75");
+    expect(tile("Balance")).toHaveTextContent("₺85,999.50");
+    expect(chartRow("November 2026")).toHaveTextContent("₺16,180.25");
     expect(screen.queryByText("Entertainment")).not.toBeInTheDocument();
   });
 

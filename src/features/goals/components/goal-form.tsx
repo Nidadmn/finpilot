@@ -4,7 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { inputClass, labelClass } from "@/components/ui/field-styles";
+import {
+  errorClass,
+  formAlertClass,
+  inputClass,
+  labelClass,
+} from "@/components/ui/field-styles";
+import { useI18n } from "@/i18n/i18n-provider";
 import { applyServerErrors } from "@/lib/forms/server-errors";
 import {
   goalFormSchema,
@@ -26,6 +32,7 @@ export function GoalForm({
   onSubmit: (values: GoalFormValues) => Promise<unknown>;
   onCancel: () => void;
 }) {
+  const { t, tm } = useI18n();
   const id = useId();
   const {
     register,
@@ -41,7 +48,7 @@ export function GoalForm({
     try {
       await onSubmit(values);
     } catch (error) {
-      applyServerErrors(error, FORM_FIELDS, setError);
+      applyServerErrors(error, FORM_FIELDS, setError, t.errors);
     }
   }
 
@@ -52,8 +59,8 @@ export function GoalForm({
   });
   const error = (name: FormField) =>
     errors[name] && (
-      <p id={`${id}-${name}-error`} className="mt-1 text-xs text-red-600">
-        {errors[name]?.message}
+      <p id={`${id}-${name}-error`} className={errorClass}>
+        {tm(errors[name]?.message ?? "")}
       </p>
     );
 
@@ -61,7 +68,7 @@ export function GoalForm({
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-4">
       <div>
         <label htmlFor={`${id}-name`} className={labelClass}>
-          Name
+          {t.goals.name}
         </label>
         <input
           type="text"
@@ -75,7 +82,7 @@ export function GoalForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor={`${id}-targetAmount`} className={labelClass}>
-            Target (₺)
+            {t.goals.target}
           </label>
           <input
             type="text"
@@ -89,7 +96,8 @@ export function GoalForm({
         </div>
         <div>
           <label htmlFor={`${id}-targetDate`} className={labelClass}>
-            Target date <span className="font-normal text-zinc-500">(optional)</span>
+            {t.goals.targetDate}{" "}
+            <span className="font-normal text-ink-3">{t.common.optional}</span>
           </label>
           <input
             type="date"
@@ -102,17 +110,17 @@ export function GoalForm({
       </div>
 
       {errors.root && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className={formAlertClass}>
           {errors.root.message}
         </p>
       )}
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : submitLabel}
+          {isSubmitting ? t.common.saving : submitLabel}
         </Button>
       </div>
     </form>

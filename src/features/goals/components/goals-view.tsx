@@ -1,13 +1,15 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/ui/states";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
 import { toCalendarDate } from "@/lib/finance/calendar-date";
-import { formatMoney, formatMoneyInput } from "@/lib/finance/format";
+import { formatMoneyInput } from "@/lib/finance/format";
 import {
   useContribute,
   useCreateGoal,
@@ -24,6 +26,8 @@ type Editing = { goal: Goal | null; defaults: GoalFormInput };
 type Contributing = { goal: Goal; defaults: ContributionFormInput };
 
 export function GoalsView({ onMessage }: { onMessage: (message: string) => void }) {
+  const { t, f } = useI18n();
+  const text = t.goals;
   const goals = useGoals();
   const create = useCreateGoal();
   const update = useUpdateGoal();
@@ -41,14 +45,15 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
     if (!target) return;
     setDeleting(null);
     remove.mutate(target.id, {
-      onSuccess: () => onMessage(`Deleted “${target.name}”.`),
-      onError: (error) => onMessage(`Couldn't delete the goal: ${describeError(error)}`),
+      onSuccess: () => onMessage(text.deleted(target.name)),
+      onError: (error) => onMessage(text.deleteFailed(describeError(error, t.errors))),
     });
   }
 
   const addButton = (
     <Button variant="primary" onClick={openAdd}>
-      Add goal
+      <Plus aria-hidden />
+      {text.add}
     </Button>
   );
 
@@ -59,20 +64,20 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
       </div>
 
       {goals.isPending ? (
-        <TableSkeleton rows={3} label="Loading goals" />
+        <TableSkeleton rows={3} label={text.loading} />
       ) : goals.isError ? (
         <ErrorState
-          message={describeError(goals.error)}
+          message={describeError(goals.error, t.errors)}
           onRetry={() => void goals.refetch()}
         />
       ) : goals.data.goals.length === 0 ? (
         <EmptyState
-          title="No savings goals yet"
-          description="Name something you are saving for and see how much to put aside each month."
+          title={text.emptyTitle}
+          description={text.emptyDescription}
           action={addButton}
         />
       ) : (
-        <ul aria-label="Goals" className="grid gap-4 md:grid-cols-2">
+        <ul aria-label={text.list} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {goals.data.goals.map((goal) => (
             <GoalCard
               key={goal.id}
@@ -80,7 +85,8 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
               actions={
                 <>
                   <Button
-                    aria-label={`Add money to ${goal.name}`}
+                    size="sm"
+                    aria-label={text.addMoneyTo(goal.name)}
                     onClick={() =>
                       // "Today" is read when the user acts, never during render.
                       setContributing({
@@ -89,11 +95,13 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
                       })
                     }
                   >
-                    Add money
+                    <Plus aria-hidden />
+                    {text.addMoney}
                   </Button>
                   <Button
                     variant="ghost"
-                    aria-label={`Edit ${goal.name}`}
+                    size="sm"
+                    aria-label={text.editLabel(goal.name)}
                     onClick={() =>
                       setEditing({
                         goal,
@@ -105,15 +113,16 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
                       })
                     }
                   >
-                    Edit
+                    {t.common.edit}
                   </Button>
                   <Button
                     variant="ghost"
-                    aria-label={`Delete ${goal.name}`}
-                    className="text-red-700 dark:text-red-400"
+                    size="sm"
+                    aria-label={text.deleteLabel(goal.name)}
+                    className="text-danger! hover:bg-danger-soft"
                     onClick={() => setDeleting(goal)}
                   >
-                    Delete
+                    {t.common.delete}
                   </Button>
                 </>
               }
@@ -124,20 +133,20 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
 
       <Modal
         open={editing !== null}
-        title={editing?.goal ? "Edit goal" : "Add goal"}
+        title={editing?.goal ? text.editTitle : text.add}
         onClose={() => setEditing(null)}
       >
         {editing && (
           <GoalForm
             defaultValues={editing.defaults}
-            submitLabel={editing.goal ? "Save changes" : "Add goal"}
+            submitLabel={editing.goal ? t.common.saveChanges : text.add}
             onCancel={() => setEditing(null)}
             onSubmit={async (values) => {
               const saved = editing.goal
                 ? await update.mutateAsync({ id: editing.goal.id, input: values })
                 : await create.mutateAsync(values);
               setEditing(null);
-              onMessage(`${editing.goal ? "Saved" : "Added"} “${saved.name}”.`);
+              onMessage(editing.goal ? text.saved(saved.name) : text.added(saved.name));
             }}
           />
         )}
@@ -145,7 +154,7 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
 
       <Modal
         open={contributing !== null}
-        title={contributing ? `Add money to ${contributing.goal.name}` : ""}
+        title={contributing ? text.addMoneyTo(contributing.goal.name) : ""}
         onClose={() => setContributing(null)}
       >
         {contributing && (
@@ -155,9 +164,7 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
             onSubmit={async (values) => {
               await contribute.mutateAsync({ id: contributing.goal.id, input: values });
               setContributing(null);
-              onMessage(
-                `Added ${formatMoney(values.amount)} to “${contributing.goal.name}”.`,
-              );
+              onMessage(text.contributed(f.money(values.amount), contributing.goal.name));
             }}
           />
         )}
@@ -165,13 +172,9 @@ export function GoalsView({ onMessage }: { onMessage: (message: string) => void 
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete goal?"
-        description={
-          deleting
-            ? `“${deleting.name}” and its saving history will be removed. This can't be undone.`
-            : ""
-        }
-        confirmLabel="Delete"
+        title={text.deleteTitle}
+        description={deleting ? text.deleteDescription(deleting.name) : ""}
+        confirmLabel={t.common.delete}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
       />

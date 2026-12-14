@@ -35,7 +35,7 @@ describe("AddTransactionDialog", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add transaction" }));
 
     expect(await screen.findByText("Team lunch")).toBeInTheDocument();
-    expect(screen.getByText("\u2212₺320,00")).toBeInTheDocument();
+    expect(screen.getByText("\u2212₺320.00")).toBeInTheDocument();
     expect(onCreated).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Team lunch" }),
     );

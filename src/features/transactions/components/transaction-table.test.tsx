@@ -25,8 +25,8 @@ describe("TransactionTable", () => {
     expect(within(first!).getByText("1 Nov 2026")).toBeInTheDocument();
     expect(within(first!).getByText("Monthly Salary")).toBeInTheDocument();
     expect(within(first!).getByText("Salary")).toBeInTheDocument();
-    expect(within(first!).getByText("+₺35.000,00")).toBeInTheDocument();
-    expect(within(second!).getByText("−₺1.430,25")).toBeInTheDocument();
+    expect(within(first!).getByText("+₺35,000.00")).toBeInTheDocument();
+    expect(within(second!).getByText("−₺1,430.25")).toBeInTheDocument();
   });
 
   it("shows the note under the title and a fallback for an unknown category", () => {

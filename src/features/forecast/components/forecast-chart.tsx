@@ -11,18 +11,13 @@ import {
   type TooltipContentProps,
 } from "recharts";
 import type { CalendarDate } from "@/lib/finance/calendar-date";
-import {
-  formatAxisMoney,
-  formatCalendarDate,
-  formatDayMonth,
-  formatMoney,
-} from "@/lib/finance/format";
+import { useI18n } from "@/i18n/i18n-provider";
 import type { ForecastData } from "../schemas/forecast.schema";
 
 /** Identity is color and dash pattern, so the two lines never depend on color alone. */
 const SERIES = [
-  { key: "base", label: "Base", color: "var(--series-1)", dash: undefined },
-  { key: "conservative", label: "Conservative", color: "var(--series-2)", dash: "6 4" },
+  { key: "base", label: "base", color: "var(--series-1)", dash: undefined },
+  { key: "conservative", label: "conservative", color: "var(--series-2)", dash: "6 4" },
 ] as const;
 
 function Swatch({ color, dash }: { color: string; dash?: string }) {
@@ -43,17 +38,18 @@ function Swatch({ color, dash }: { color: string; dash?: string }) {
 }
 
 function ChartTooltip({ active, payload, label }: TooltipContentProps) {
+  const { t, f } = useI18n();
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs shadow-md dark:border-zinc-700 dark:bg-zinc-900">
-      <p className="mb-1 font-medium">{formatCalendarDate(label as CalendarDate)}</p>
+    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink shadow-pop">
+      <p className="mb-1 font-medium">{f.date(label as CalendarDate)}</p>
       {SERIES.map((s) => {
         const value = payload.find((p) => p.dataKey === s.key)?.value ?? 0;
         return (
           <p key={s.key} className="flex items-center gap-2 tabular-nums">
             <Swatch color={s.color} dash={s.dash} />
-            <span className="text-zinc-500">{s.label}</span>
-            <span className="ml-auto pl-3 font-medium">{formatMoney(Number(value))}</span>
+            <span className="text-ink-3">{t.forecast.chart[s.label]}</span>
+            <span className="ml-auto pl-3 font-medium">{f.money(Number(value))}</span>
           </p>
         );
       })}
@@ -75,21 +71,22 @@ function ticksFor(points: ForecastData["points"]): string[] {
  * only when a scenario dips below it. The full series is in the table view.
  */
 export function ForecastChart({ forecast }: { forecast: ForecastData }) {
+  const { t, f } = useI18n();
+  const text = t.forecast.chart;
   const { points } = forecast;
   const dipsBelowZero = points.some((p) => p.conservative < 0 || p.base < 0);
 
   return (
     <figure className="viz-root">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
-        <figcaption className="text-sm font-medium">Projected balance</figcaption>
-        <ul
-          className="flex gap-4 text-xs text-zinc-600 dark:text-zinc-400"
-          aria-label="Legend"
-        >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <figcaption className="text-base font-semibold tracking-tight text-ink">
+          {text.title}
+        </figcaption>
+        <ul className="flex gap-4 text-xs text-ink-2" aria-label={text.legend}>
           {SERIES.map((s) => (
             <li key={s.key} className="flex items-center gap-1.5">
               <Swatch color={s.color} dash={s.dash} />
-              {s.label}
+              {text[s.label]}
             </li>
           ))}
         </ul>
@@ -106,13 +103,13 @@ export function ForecastChart({ forecast }: { forecast: ForecastData }) {
           <XAxis
             dataKey="date"
             ticks={ticksFor(points)}
-            tickFormatter={(d: CalendarDate) => formatDayMonth(d)}
+            tickFormatter={(d: CalendarDate) => f.dayMonth(d)}
             tickLine={false}
             axisLine={false}
             tick={{ fill: "var(--viz-axis)", fontSize: 12 }}
           />
           <YAxis
-            tickFormatter={formatAxisMoney}
+            tickFormatter={f.axisMoney}
             tickLine={false}
             axisLine={false}
             width={60}
@@ -122,7 +119,7 @@ export function ForecastChart({ forecast }: { forecast: ForecastData }) {
             <ReferenceLine y={0} stroke="var(--viz-axis)" strokeWidth={1} />
           )}
           <Tooltip
-            content={ChartTooltip}
+            content={(props) => <ChartTooltip {...props} />}
             cursor={{ stroke: "var(--viz-axis)", strokeWidth: 1 }}
           />
           {SERIES.map((s) => (
@@ -130,7 +127,7 @@ export function ForecastChart({ forecast }: { forecast: ForecastData }) {
               key={s.key}
               type="stepAfter"
               dataKey={s.key}
-              name={s.label}
+              name={text[s.label]}
               stroke={s.color}
               strokeWidth={2}
               strokeDasharray={s.dash}
@@ -143,36 +140,33 @@ export function ForecastChart({ forecast }: { forecast: ForecastData }) {
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-zinc-600 dark:text-zinc-400">
-          Show data table
+        <summary className="cursor-pointer text-ink-3 hover:text-ink">
+          {text.table}
         </summary>
         <div className="max-h-72 overflow-y-auto">
           <table className="mt-2 w-full text-left tabular-nums">
-            <caption className="sr-only">Projected balance per day</caption>
-            <thead className="sticky top-0 bg-white text-xs text-zinc-500 dark:bg-zinc-900">
+            <caption className="sr-only">{text.caption}</caption>
+            <thead className="sticky top-0 bg-surface text-xs text-ink-3">
               <tr>
                 <th scope="col" className="py-1 font-medium">
-                  Date
+                  {text.date}
                 </th>
                 <th scope="col" className="py-1 text-right font-medium">
-                  Base
+                  {text.base}
                 </th>
                 <th scope="col" className="py-1 text-right font-medium">
-                  Conservative
+                  {text.conservative}
                 </th>
               </tr>
             </thead>
             <tbody>
               {points.map((p) => (
-                <tr
-                  key={p.date}
-                  className="border-t border-zinc-100 dark:border-zinc-800"
-                >
+                <tr key={p.date} className="border-t border-line">
                   <th scope="row" className="py-1 font-normal">
-                    {formatCalendarDate(p.date)}
+                    {f.date(p.date)}
                   </th>
-                  <td className="py-1 text-right">{formatMoney(p.base)}</td>
-                  <td className="py-1 text-right">{formatMoney(p.conservative)}</td>
+                  <td className="py-1 text-right">{f.money(p.base)}</td>
+                  <td className="py-1 text-right">{f.money(p.conservative)}</td>
                 </tr>
               ))}
             </tbody>

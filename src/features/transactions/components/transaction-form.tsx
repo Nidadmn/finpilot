@@ -4,7 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { inputClass, labelClass } from "@/components/ui/field-styles";
+import {
+  errorClass,
+  formAlertClass,
+  inputClass,
+  labelClass,
+} from "@/components/ui/field-styles";
+import { useI18n } from "@/i18n/i18n-provider";
 import type { Category } from "@/features/categories/schemas/category.schema";
 import { applyServerErrors } from "@/lib/forms/server-errors";
 import {
@@ -34,6 +40,8 @@ export function TransactionForm({
   onSubmit: (values: TransactionFormValues) => Promise<unknown>;
   onCancel: () => void;
 }) {
+  const { t, tm } = useI18n();
+  const text = t.transactions;
   const id = useId();
   const form = useForm<TransactionFormInput, unknown, TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
@@ -54,7 +62,7 @@ export function TransactionForm({
     try {
       await onSubmit(values);
     } catch (error) {
-      applyServerErrors(error, FORM_FIELDS, setError);
+      applyServerErrors(error, FORM_FIELDS, setError, t.errors);
     }
   }
 
@@ -65,25 +73,25 @@ export function TransactionForm({
   });
   const error = (name: FormField) =>
     errors[name] && (
-      <p id={`${id}-${name}-error`} className="mt-1 text-xs text-red-600">
-        {errors[name]?.message}
+      <p id={`${id}-${name}-error`} className={errorClass}>
+        {tm(errors[name]?.message ?? "")}
       </p>
     );
 
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-4">
       <fieldset>
-        <legend className={labelClass}>Type</legend>
+        <legend className={labelClass}>{text.type}</legend>
         <div className="grid grid-cols-2 gap-2">
           {(["EXPENSE", "INCOME"] as const).map((value) => (
             <label
               key={value}
-              className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm has-checked:border-emerald-600 has-checked:bg-emerald-50 dark:border-zinc-700 dark:has-checked:bg-emerald-950"
+              className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-sm font-medium text-ink-2 transition-colors has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand-soft-ink has-focus-visible:outline-2 has-focus-visible:outline-brand"
             >
               <input
                 type="radio"
                 value={value}
-                className="accent-emerald-600"
+                className="sr-only"
                 {...register("type", {
                   onChange: () => {
                     // A category of the other type can never be valid: clear it.
@@ -94,7 +102,7 @@ export function TransactionForm({
                   },
                 })}
               />
-              {value === "EXPENSE" ? "Expense" : "Income"}
+              {value === "EXPENSE" ? t.common.expense : t.common.income}
             </label>
           ))}
         </div>
@@ -102,7 +110,7 @@ export function TransactionForm({
 
       <div>
         <label htmlFor={`${id}-title`} className={labelClass}>
-          Title
+          {text.title}
         </label>
         <input
           type="text"
@@ -116,7 +124,7 @@ export function TransactionForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor={`${id}-amount`} className={labelClass}>
-            Amount (₺)
+            {text.amountLabel}
           </label>
           <input
             type="text"
@@ -130,7 +138,7 @@ export function TransactionForm({
         </div>
         <div>
           <label htmlFor={`${id}-date`} className={labelClass}>
-            Date
+            {text.date}
           </label>
           <input
             type="date"
@@ -144,14 +152,14 @@ export function TransactionForm({
 
       <div>
         <label htmlFor={`${id}-categoryId`} className={labelClass}>
-          Category
+          {text.category}
         </label>
         <select
           className={inputClass}
           {...field("categoryId")}
           {...register("categoryId")}
         >
-          <option value="">Select a category</option>
+          <option value="">{t.common.selectCategory}</option>
           {options.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -163,7 +171,7 @@ export function TransactionForm({
 
       <div>
         <label htmlFor={`${id}-note`} className={labelClass}>
-          Note <span className="font-normal text-zinc-500">(optional)</span>
+          {text.note} <span className="font-normal text-ink-3">{t.common.optional}</span>
         </label>
         <textarea
           rows={2}
@@ -175,17 +183,17 @@ export function TransactionForm({
       </div>
 
       {errors.root && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className={formAlertClass}>
           {errors.root.message}
         </p>
       )}
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : submitLabel}
+          {isSubmitting ? t.common.saving : submitLabel}
         </Button>
       </div>
     </form>

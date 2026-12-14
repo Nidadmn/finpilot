@@ -1,6 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 import type { Category } from "@/features/categories/schemas/category.schema";
-import { formatCalendarDate, formatSignedMoney } from "@/lib/finance/format";
+import { useI18n } from "@/i18n/i18n-provider";
 import type { Transaction } from "../schemas/transaction.schema";
 
 /** Pure presentation: rows in, markup out. No data fetching, no business rules. */
@@ -14,58 +16,58 @@ export function TransactionTable({
   /** Optional per-row actions (edit, delete), rendered in a trailing column. */
   renderActions?: (transaction: Transaction) => ReactNode;
 }) {
+  const { t, f } = useI18n();
+  const text = t.transactions;
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
       <table className="w-full text-left text-sm">
-        <caption className="sr-only">Transactions</caption>
-        <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-900">
+        <caption className="sr-only">{text.table}</caption>
+        <thead className="border-b border-line bg-surface-2 text-xs font-medium text-ink-3">
           <tr>
             <th scope="col" className="px-4 py-3 font-medium">
-              Date
+              {text.date}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              Title
+              {text.title}
             </th>
             <th scope="col" className="px-4 py-3 font-medium">
-              Category
+              {text.category}
             </th>
             <th scope="col" className="px-4 py-3 text-right font-medium">
-              Amount
+              {text.amount}
             </th>
             {renderActions && (
               <th scope="col" className="px-4 py-3 text-right font-medium">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{text.actions}</span>
               </th>
             )}
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-          {transactions.map((t) => (
-            <tr key={t.id} className="bg-white dark:bg-zinc-950">
-              <td className="whitespace-nowrap px-4 py-3 text-zinc-500 tabular-nums">
-                {formatCalendarDate(t.date)}
+        <tbody className="divide-y divide-line">
+          {transactions.map((row) => (
+            <tr key={row.id} className="transition-colors hover:bg-surface-2/60">
+              <td className="whitespace-nowrap px-4 py-3 text-ink-3 tabular-nums">
+                {f.date(row.date)}
               </td>
               <td className="px-4 py-3">
-                <span className="font-medium text-zinc-900 dark:text-zinc-100">
-                  {t.title}
-                </span>
-                {t.note && <span className="block text-xs text-zinc-500">{t.note}</span>}
+                <span className="font-medium text-ink">{row.title}</span>
+                {row.note && <span className="block text-xs text-ink-3">{row.note}</span>}
               </td>
-              <td className="px-4 py-3 text-zinc-600 dark:text-zinc-400">
-                {categoriesById.get(t.categoryId)?.name ?? "Uncategorised"}
+              <td className="px-4 py-3">
+                <span className="inline-flex items-center rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2">
+                  {categoriesById.get(row.categoryId)?.name ?? t.common.uncategorised}
+                </span>
               </td>
               <td
                 className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${
-                  t.type === "INCOME"
-                    ? "text-emerald-700 dark:text-emerald-400"
-                    : "text-zinc-900 dark:text-zinc-100"
+                  row.type === "INCOME" ? "text-brand-soft-ink" : "text-ink"
                 }`}
               >
-                {formatSignedMoney(t.amount, t.type)}
+                {f.signedMoney(row.amount, row.type)}
               </td>
               {renderActions && (
                 <td className="whitespace-nowrap px-4 py-3 text-right">
-                  {renderActions(t)}
+                  {renderActions(row)}
                 </td>
               )}
             </tr>

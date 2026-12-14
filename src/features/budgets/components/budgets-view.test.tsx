@@ -50,15 +50,15 @@ describe("BudgetsView", () => {
     await screen.findByRole("list", { name: "Budgets" });
 
     expect(row("Entertainment")).toHaveTextContent("Over budget");
-    expect(row("Entertainment")).toHaveTextContent("₺299,00 over");
+    expect(row("Entertainment")).toHaveTextContent("₺299.00 over");
     expect(row("Rent")).toHaveTextContent("Limit reached");
     expect(row("Groceries")).toHaveTextContent("Near limit");
-    expect(row("Groceries")).toHaveTextContent("₺319,75 left");
+    expect(row("Groceries")).toHaveTextContent("₺319.75 left");
     expect(row("Restaurants")).toHaveTextContent("On track");
 
     expect(meter("Groceries")).toHaveAttribute(
       "aria-valuetext",
-      "₺2.680,25 of ₺3.000,00, 89%",
+      "₺2,680.25 of ₺3,000.00, 89%",
     );
     // Over the limit the meter is full, never past its maximum.
     expect(meter("Entertainment")).toHaveAttribute("aria-valuenow", "50000");
@@ -72,7 +72,7 @@ describe("BudgetsView", () => {
     await user.click(screen.getByRole("button", { name: "Add restaurant bill" }));
 
     await waitFor(() => expect(row("Restaurants")).toHaveTextContent("Over budget"));
-    expect(row("Restaurants")).toHaveTextContent("₺80,00 over");
+    expect(row("Restaurants")).toHaveTextContent("₺80.00 over");
   });
 
   it("edits a limit", async () => {

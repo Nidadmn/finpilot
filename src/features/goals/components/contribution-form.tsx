@@ -4,7 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { inputClass, labelClass } from "@/components/ui/field-styles";
+import {
+  errorClass,
+  formAlertClass,
+  inputClass,
+  labelClass,
+} from "@/components/ui/field-styles";
+import { useI18n } from "@/i18n/i18n-provider";
 import { applyServerErrors } from "@/lib/forms/server-errors";
 import {
   contributionFormSchema,
@@ -24,6 +30,7 @@ export function ContributionForm({
   onSubmit: (values: ContributionFormValues) => Promise<unknown>;
   onCancel: () => void;
 }) {
+  const { t, tm } = useI18n();
   const id = useId();
   const {
     register,
@@ -39,7 +46,7 @@ export function ContributionForm({
     try {
       await onSubmit(values);
     } catch (error) {
-      applyServerErrors(error, FORM_FIELDS, setError);
+      applyServerErrors(error, FORM_FIELDS, setError, t.errors);
     }
   }
 
@@ -50,8 +57,8 @@ export function ContributionForm({
   });
   const error = (name: FormField) =>
     errors[name] && (
-      <p id={`${id}-${name}-error`} className="mt-1 text-xs text-red-600">
-        {errors[name]?.message}
+      <p id={`${id}-${name}-error`} className={errorClass}>
+        {tm(errors[name]?.message ?? "")}
       </p>
     );
 
@@ -60,7 +67,7 @@ export function ContributionForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor={`${id}-amount`} className={labelClass}>
-            Amount (₺)
+            {t.goals.amount}
           </label>
           <input
             type="text"
@@ -74,7 +81,7 @@ export function ContributionForm({
         </div>
         <div>
           <label htmlFor={`${id}-date`} className={labelClass}>
-            Date
+            {t.goals.date}
           </label>
           <input
             type="date"
@@ -87,17 +94,17 @@ export function ContributionForm({
       </div>
 
       {errors.root && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className={formAlertClass}>
           {errors.root.message}
         </p>
       )}
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button type="submit" variant="primary" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : "Add money"}
+          {isSubmitting ? t.common.saving : t.goals.addMoney}
         </Button>
       </div>
     </form>

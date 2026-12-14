@@ -31,7 +31,7 @@ describe("InsightsPanel", () => {
     const [first, second] = items();
     expect(first).toContain("Needs attention");
     expect(first).toContain("Entertainment is over budget");
-    expect(first).toContain("₺799,00 spent of ₺500,00, ₺299,00 over.");
+    expect(first).toContain("₺799.00 spent of ₺500.00, ₺299.00 over.");
     expect(second).toContain("Metro card top-up is overdue");
     expect(items()).toHaveLength(5);
     expect(screen.getByText("4 more, less urgent.")).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe("InsightsPanel", () => {
     const list = await screen.findByRole("list", { name: "Insights" });
     expect(within(list).getAllByRole("link", { name: "Budgets" })[0]).toHaveAttribute(
       "href",
-      "/budgets?month=2026-11",
+      "/en/budgets?month=2026-11",
     );
   });
 

@@ -3,11 +3,14 @@ import type { GoalWithProgress } from "../schemas/goal.schema";
 
 type Status = GoalWithProgress["progress"]["status"];
 
-/** No badge without a deadline: there is no schedule to be on or off. */
-export const goalStatus: Record<Status, { tone: StatusTone; label: string } | null> = {
-  completed: { tone: "good", label: "Completed" },
-  "on-track": { tone: "good", label: "On track" },
-  behind: { tone: "warning", label: "Behind schedule" },
-  overdue: { tone: "critical", label: "Past due" },
+/**
+ * Tone per state; the words come from the dictionary (goals.status). No
+ * badge without a deadline: there is no schedule to be on or off.
+ */
+export const goalTone: Record<Status, StatusTone | null> = {
+  completed: "good",
+  "on-track": "good",
+  behind: "warning",
+  overdue: "critical",
   "no-deadline": null,
 };

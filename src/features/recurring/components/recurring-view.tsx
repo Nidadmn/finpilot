@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -10,6 +11,8 @@ import {
   useCategories,
   useCategoriesById,
 } from "@/features/categories/hooks/use-categories";
+import { useI18n } from "@/i18n/i18n-provider";
+import type { I18n } from "@/i18n/i18n-provider";
 import { validationIssues } from "@/lib/api/api-error-body";
 import { describeError } from "@/lib/api/describe-error";
 import {
@@ -17,12 +20,7 @@ import {
   toCalendarDate,
   type CalendarDate,
 } from "@/lib/finance/calendar-date";
-import {
-  formatCalendarDate,
-  formatMoney,
-  formatMoneyInput,
-  formatSignedMoney,
-} from "@/lib/finance/format";
+import { formatMoneyInput } from "@/lib/finance/format";
 import {
   useCreateRecurring,
   useDeleteRecurring,
@@ -38,26 +36,20 @@ import type {
 import { describeSchedule } from "./describe-schedule";
 import { RecurringForm } from "./recurring-form";
 
-const STATUS: Record<
-  RecurringItem["status"],
-  { tone: StatusTone; label: string } | null
-> = {
-  overdue: { tone: "critical", label: "Overdue" },
-  "due-soon": { tone: "warning", label: "Due soon" },
-  scheduled: { tone: "good", label: "Scheduled" },
+const TONE: Record<RecurringItem["status"], StatusTone | null> = {
+  overdue: "critical",
+  "due-soon": "warning",
+  scheduled: "good",
   ended: null,
 };
 
-function whenDue(item: RecurringItem, today: CalendarDate): string {
-  if (item.nextDue === null) return "Ended";
+function whenDue(item: RecurringItem, today: CalendarDate, { t, f }: I18n): string {
+  const text = t.recurring;
+  if (item.nextDue === null) return text.ended;
   const days = daysBetween(today, item.nextDue);
   const relative =
-    days === 0
-      ? "today"
-      : days > 0
-        ? `in ${days} day${days === 1 ? "" : "s"}`
-        : `${-days} day${days === -1 ? "" : "s"} overdue`;
-  return `${formatCalendarDate(item.nextDue)} · ${relative}`;
+    days === 0 ? text.today : days > 0 ? text.inDays(days) : text.daysOverdue(-days);
+  return `${f.date(item.nextDue)} · ${relative}`;
 }
 
 type Editing = { rule: Recurring | null; defaults: RecurringFormInput };
@@ -74,6 +66,9 @@ const toFormInput = (rule: Recurring): RecurringFormInput => ({
 });
 
 export function RecurringView({ onMessage }: { onMessage: (message: string) => void }) {
+  const i18n = useI18n();
+  const { t, f, tm } = i18n;
+  const text = t.recurring;
   const list = useRecurring();
   const categories = useCategories();
   const categoriesById = useCategoriesById();
@@ -102,13 +97,16 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
   function recordPayment(item: RecurringItem) {
     pay.mutate(item.id, {
       onSuccess: ({ transaction }) =>
+        onMessage(text.recorded(item.title, f.money(transaction.amount))),
+      onError: (error) => {
+        const issue = validationIssues(error)[0]?.message;
         onMessage(
-          `Recorded “${item.title}” (${formatMoney(transaction.amount)}) as a transaction.`,
-        ),
-      onError: (error) =>
-        onMessage(
-          `Couldn't record “${item.title}”: ${validationIssues(error)[0]?.message ?? describeError(error)}`,
-        ),
+          text.recordFailed(
+            item.title,
+            issue ? tm(issue) : describeError(error, t.errors),
+          ),
+        );
+      },
     });
   }
 
@@ -117,97 +115,99 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
     if (!target) return;
     setDeleting(null);
     remove.mutate(target.id, {
-      onSuccess: () =>
-        onMessage(`Deleted “${target.title}”. Its past transactions stay.`),
-      onError: (error) => onMessage(`Couldn't delete: ${describeError(error)}`),
+      onSuccess: () => onMessage(text.deleted(target.title)),
+      onError: (error) => onMessage(text.deleteFailed(describeError(error, t.errors))),
     });
   }
 
   const addButton = (
     <Button variant="primary" onClick={openAdd}>
-      Add recurring payment
+      <Plus aria-hidden />
+      {text.add}
     </Button>
   );
 
   return (
     <div className="space-y-6">
       {list.isPending ? (
-        <TableSkeleton rows={5} label="Loading recurring payments" />
+        <TableSkeleton rows={5} label={text.loading} />
       ) : list.isError ? (
         <ErrorState
-          message={describeError(list.error)}
+          message={describeError(list.error, t.errors)}
           onRetry={() => void list.refetch()}
         />
       ) : list.data.items.length === 0 ? (
         <EmptyState
-          title="No recurring payments"
-          description="Add rent, salary or subscriptions to see what is coming up."
+          title={text.emptyTitle}
+          description={text.emptyDescription}
           action={addButton}
         />
       ) : (
         <>
           <Card className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm text-zinc-500">
-                Still to pay through {formatCalendarDate(list.data.upcoming.through)}
+              <p className="text-sm text-ink-3">
+                {text.stillToPay(f.date(list.data.upcoming.through))}
               </p>
-              <p className="text-2xl font-semibold">
-                {formatMoney(list.data.upcoming.expense)}
-                <span className="ml-3 text-base font-normal text-zinc-500">
-                  and {formatMoney(list.data.upcoming.income)} coming in
+              <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                {f.money(list.data.upcoming.expense)}
+                <span className="ml-3 text-base font-normal text-ink-3">
+                  {text.comingIn(f.money(list.data.upcoming.income))}
                 </span>
               </p>
             </div>
             {addButton}
           </Card>
 
-          <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
             <table className="w-full text-left text-sm">
-              <caption className="sr-only">
-                Recurring payments, the next due first
-              </caption>
-              <thead className="border-b border-zinc-200 text-xs text-zinc-500 uppercase dark:border-zinc-800">
+              <caption className="sr-only">{text.caption}</caption>
+              <thead className="border-b border-line bg-surface-2 text-xs font-medium text-ink-3">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Payment
+                    {text.payment}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Repeats
+                    {text.repeats}
                   </th>
                   <th scope="col" className="px-4 py-3 text-right font-medium">
-                    Amount
+                    {text.amount}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    Next
+                    {text.next}
                   </th>
                   <th scope="col" className="px-4 py-3 font-medium">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t.transactions.actions}</span>
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <tbody className="divide-y divide-line">
                 {list.data.items.map((item) => {
-                  const status = STATUS[item.status];
+                  const tone = TONE[item.status];
                   const payable = item.status === "overdue" || item.status === "due-soon";
                   return (
-                    <tr key={item.id}>
-                      <th scope="row" className="px-4 py-3 font-medium">
+                    <tr key={item.id} className="transition-colors hover:bg-surface-2/60">
+                      <th scope="row" className="px-4 py-3 font-medium text-ink">
                         {item.title}
-                        <span className="block text-xs font-normal text-zinc-500">
+                        <span className="block text-xs font-normal text-ink-3">
                           {categoriesById.get(item.categoryId)?.name ?? item.categoryId}
                         </span>
                       </th>
-                      <td className="px-4 py-3">
-                        {describeSchedule(item.frequency, item.interval)}
+                      <td className="px-4 py-3 text-ink-2">
+                        {describeSchedule(item.frequency, item.interval, text.schedule)}
                       </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {formatSignedMoney(item.amount, item.type)}
+                      <td
+                        className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${item.type === "INCOME" ? "text-brand-soft-ink" : "text-ink"}`}
+                      >
+                        {f.signedMoney(item.amount, item.type)}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-col gap-1">
-                          <span>{whenDue(item, list.data.today)}</span>
-                          {status && (
-                            <StatusBadge tone={status.tone} label={status.label} />
+                          <span className="whitespace-nowrap text-ink-2">
+                            {whenDue(item, list.data.today, i18n)}
+                          </span>
+                          {tone && item.status !== "ended" && (
+                            <StatusBadge tone={tone} label={text.status[item.status]} />
                           )}
                         </div>
                       </td>
@@ -215,29 +215,32 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
                         <div className="flex justify-end gap-1">
                           {payable && (
                             <Button
-                              aria-label={`Record payment for ${item.title}`}
+                              size="sm"
+                              aria-label={text.recordPaymentFor(item.title)}
                               disabled={pay.isPending}
                               onClick={() => recordPayment(item)}
                             >
-                              Record payment
+                              {text.recordPayment}
                             </Button>
                           )}
                           <Button
                             variant="ghost"
-                            aria-label={`Edit ${item.title}`}
+                            size="sm"
+                            aria-label={text.editLabel(item.title)}
                             onClick={() =>
                               setEditing({ rule: item, defaults: toFormInput(item) })
                             }
                           >
-                            Edit
+                            {t.common.edit}
                           </Button>
                           <Button
                             variant="ghost"
-                            aria-label={`Delete ${item.title}`}
-                            className="text-red-700 dark:text-red-400"
+                            size="sm"
+                            aria-label={text.deleteLabel(item.title)}
+                            className="text-danger! hover:bg-danger-soft"
                             onClick={() => setDeleting(item)}
                           >
-                            Delete
+                            {t.common.delete}
                           </Button>
                         </div>
                       </td>
@@ -252,21 +255,21 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
 
       <Modal
         open={editing !== null}
-        title={editing?.rule ? "Edit recurring payment" : "Add recurring payment"}
+        title={editing?.rule ? text.editTitle : text.add}
         onClose={() => setEditing(null)}
       >
         {editing && (
           <RecurringForm
             categories={categories.data ?? []}
             defaultValues={editing.defaults}
-            submitLabel={editing.rule ? "Save changes" : "Add recurring payment"}
+            submitLabel={editing.rule ? t.common.saveChanges : text.add}
             onCancel={() => setEditing(null)}
             onSubmit={async (values) => {
               const saved = editing.rule
                 ? await update.mutateAsync({ id: editing.rule.id, input: values })
                 : await create.mutateAsync(values);
               setEditing(null);
-              onMessage(`${editing.rule ? "Saved" : "Added"} “${saved.title}”.`);
+              onMessage(editing.rule ? text.saved(saved.title) : text.added(saved.title));
             }}
           />
         )}
@@ -274,13 +277,9 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete recurring payment?"
-        description={
-          deleting
-            ? `“${deleting.title}” will stop repeating. Transactions already recorded stay.`
-            : ""
-        }
-        confirmLabel="Delete"
+        title={text.deleteTitle}
+        description={deleting ? text.deleteDescription(deleting.title) : ""}
+        confirmLabel={t.common.delete}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
       />

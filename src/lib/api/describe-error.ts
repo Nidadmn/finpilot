@@ -1,19 +1,22 @@
+import { en, type Dictionary } from "@/i18n/dictionaries/en";
 import { ApiError } from "./api-client";
 
 /** Turns any thrown value into a sentence a user can act on. */
-export function describeError(error: unknown): string {
+export function describeError(
+  error: unknown,
+  text: Dictionary["errors"] = en.errors,
+): string {
   if (error instanceof ApiError) {
     switch (error.kind) {
       case "network":
-        return "Couldn't reach the server. Check your connection and try again.";
+        return text.network;
       case "invalid-response":
-        return "The server sent data we couldn't read. Please try again later.";
+        return text.invalidResponse;
       case "http":
-        if (error.status === 404) return "We couldn't find what you were looking for.";
-        if (error.status < 500)
-          return "The request was not valid. Please check your input.";
-        return "The server had a problem. Please try again.";
+        if (error.status === 404) return text.notFound;
+        if (error.status < 500) return text.badRequest;
+        return text.server;
     }
   }
-  return "Something went wrong. Please try again.";
+  return text.unknown;
 }

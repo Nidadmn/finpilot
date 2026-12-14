@@ -20,6 +20,9 @@ function safeJson(text: string): unknown {
   }
 }
 
+/** Every stored demo collection starts with this; the theme choice does not. */
+export const DEMO_STORAGE_PREFIX = "finpilot:data:";
+
 export type Collection<T extends { id: string }> = {
   all: () => readonly T[];
   find: (id: string) => T | undefined;
