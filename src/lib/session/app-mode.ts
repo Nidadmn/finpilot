@@ -6,14 +6,18 @@
  * NEXT_PUBLIC_API_MOCKING overrides it for a whole deployment:
  * "enabled" means demo for everyone (no backend at all), "disabled" means no
  * demo. Unset, a visitor chooses the demo on the sign-in page.
+ *
+ * A production build without a database is demo only as well (see
+ * next.config.ts, which sets FINPILOT_DEMO_ONLY).
  */
 export type MockingSetting = "always" | "never" | "on-request";
 
 export function mockingSetting(
-  // Referenced directly so Next inlines it into the browser bundle.
+  // Both referenced directly so Next inlines them into the browser bundle.
   value: string | undefined = process.env.NEXT_PUBLIC_API_MOCKING,
+  demoOnlyBuild: boolean = process.env.FINPILOT_DEMO_ONLY === "true",
 ): MockingSetting {
-  if (value === "enabled") return "always";
+  if (value === "enabled" || demoOnlyBuild) return "always";
   if (value === "disabled") return "never";
   return "on-request";
 }
@@ -26,6 +30,10 @@ export function hasDemoCookie(cookieHeader: string | null | undefined): boolean 
     .split(";")
     .some((part) => part.trim() === `${DEMO_COOKIE}=1`);
 }
+
+/** Accounts exist unless the whole deployment is a demo. */
+export const accountsAvailable = (setting: MockingSetting = mockingSetting()) =>
+  setting !== "always";
 
 export function isDemoMode(
   setting: MockingSetting = mockingSetting(),

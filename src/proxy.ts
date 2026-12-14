@@ -8,7 +8,7 @@ import {
   stripLocale,
 } from "@/i18n/config";
 import { pageAccess } from "@/lib/session/access";
-import { DEMO_COOKIE, isDemoMode } from "@/lib/session/app-mode";
+import { accountsAvailable, DEMO_COOKIE, isDemoMode } from "@/lib/session/app-mode";
 
 /**
  * 1. Every page lives under /tr or /en. A bare URL is redirected to the
@@ -35,6 +35,7 @@ export function proxy(request: NextRequest) {
     path: stripLocale(pathname),
     search,
     signedIn: getSessionCookie(request) !== null,
+    accounts: accountsAvailable(),
     demo: isDemoMode(
       undefined,
       `${DEMO_COOKIE}=${request.cookies.get(DEMO_COOKIE)?.value ?? ""}`,

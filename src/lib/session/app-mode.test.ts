@@ -8,7 +8,11 @@ describe("mockingSetting", () => {
     [undefined, "on-request"],
     ["", "on-request"],
   ] as const)("reads %j as %s", (value, expected) => {
-    expect(mockingSetting(value)).toBe(expected);
+    expect(mockingSetting(value, false)).toBe(expected);
+  });
+
+  it("makes a build without a database a demo for everyone", () => {
+    expect(mockingSetting(undefined, true)).toBe("always");
   });
 });
 

@@ -11,6 +11,8 @@ export type AccessInput = {
   /** A session cookie is present. Only the server can tell if it is valid. */
   signedIn: boolean;
   demo: boolean;
+  /** False when the whole site is a demo: there is nothing to sign in to. */
+  accounts: boolean;
 };
 
 /**
@@ -18,11 +20,11 @@ export type AccessInput = {
  * cookies only; the API re-checks the session on every request.
  */
 export function pageAccess(input: AccessInput): { redirect: string } | null {
-  const { locale, path, search, signedIn, demo } = input;
+  const { locale, path, search, signedIn, demo, accounts } = input;
   const isAuthPage = (AUTH_PAGES as readonly string[]).includes(path);
 
   if (isAuthPage) {
-    return signedIn ? { redirect: localizePath("/", locale) } : null;
+    return signedIn || !accounts ? { redirect: localizePath("/", locale) } : null;
   }
   if (signedIn || demo) return null;
 

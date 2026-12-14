@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { pageAccess, safeNext } from "./access";
 
-const base = { locale: "tr" as const, search: "", signedIn: false, demo: false };
+const base = {
+  locale: "tr" as const,
+  search: "",
+  signedIn: false,
+  demo: false,
+  accounts: true,
+};
 
 describe("pageAccess", () => {
   it("sends a visitor without an account to the login page and back afterwards", () => {
@@ -26,6 +32,19 @@ describe("pageAccess", () => {
         redirect: "/en",
       },
     );
+  });
+});
+
+describe("pageAccess on a demo-only site", () => {
+  const demoSite = { ...base, demo: true, accounts: false };
+
+  it("opens the app directly", () => {
+    expect(pageAccess({ ...demoSite, path: "/" })).toBeNull();
+  });
+
+  it("sends the sign-in pages to the app, since there are no accounts", () => {
+    expect(pageAccess({ ...demoSite, path: "/login" })).toEqual({ redirect: "/tr" });
+    expect(pageAccess({ ...demoSite, path: "/signup" })).toEqual({ redirect: "/tr" });
   });
 });
 
