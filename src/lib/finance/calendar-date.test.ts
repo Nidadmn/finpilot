@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import {
+  CalendarDateError,
+  isWithinRange,
+  monthRange,
+  parseCalendarDate,
+  toMonthKey,
+} from "./calendar-date";
+
+describe("parseCalendarDate", () => {
+  it.each(["2026-11-12", "2026-01-01", "2026-12-31", "2028-02-29"])(
+    "accepts %s",
+    (input) => {
+      expect(parseCalendarDate(input)).toBe(input);
+    },
+  );
+
+  it.each([
+    "",
+    "2026-1-1",
+    "2026-13-01",
+    "2026-00-10",
+    "2026-11-31",
+    "2026-02-29", // 2026 is not a leap year
+    "2026-11-12T00:00:00Z",
+    "12.11.2026",
+  ])("rejects %j", (input) => {
+    expect(() => parseCalendarDate(input)).toThrow(CalendarDateError);
+  });
+});
+
+describe("toMonthKey", () => {
+  it("extracts the month", () => {
+    expect(toMonthKey(parseCalendarDate("2026-10-31"))).toBe("2026-10");
+  });
+});
+
+describe("monthRange", () => {
+  it("handles 30-day, 31-day and leap-year months", () => {
+    expect(monthRange("2026-11").end).toBe("2026-11-30");
+    expect(monthRange("2026-12").end).toBe("2026-12-31");
+    expect(monthRange("2028-02").end).toBe("2028-02-29");
+    expect(monthRange("2026-02").end).toBe("2026-02-28");
+  });
+
+  it("rejects bad month keys", () => {
+    expect(() => monthRange("2026-1")).toThrow(CalendarDateError);
+  });
+});
+
+describe("isWithinRange", () => {
+  const { start, end } = monthRange("2026-11");
+
+  it("includes both boundaries", () => {
+    expect(isWithinRange(parseCalendarDate("2026-11-01"), start, end)).toBe(true);
+    expect(isWithinRange(parseCalendarDate("2026-11-30"), start, end)).toBe(true);
+  });
+
+  it("excludes the neighbouring days", () => {
+    expect(isWithinRange(parseCalendarDate("2026-10-31"), start, end)).toBe(false);
+    expect(isWithinRange(parseCalendarDate("2026-12-01"), start, end)).toBe(false);
+  });
+});
