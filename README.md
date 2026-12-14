@@ -46,6 +46,10 @@ browser on sample data, with no account.
   names, money and date formats.
 - **Light, dark and system themes:** applied before the first paint.
 - **Accounts:** sign-up, sign-in and sign-out; every user sees only their own data.
+- **Password reset and email verification:** a reset link valid for 1 hour that signs
+  out every device, and a verification link sent on sign-up. Verification is asked
+  for with a banner, not required, so a new account works at once. Emails go out in
+  the language of the page that asked for them.
 
 ## Tech stack
 
@@ -112,6 +116,8 @@ data** in the sidebar starts it over.
 | `BETTER_AUTH_SECRET`      | Always       | Signs session cookies. A long random string.                                                                                                                                                             |
 | `DATABASE_URL`            | For accounts | Postgres connection string. A Neon-prefixed name (`STORAGE_DATABASE_URL`, `*_POSTGRES_URL`) also works. Unset locally: PGlite in `.data/` is used. A production build without it is a demo for everyone. |
 | `BETTER_AUTH_URL`         | Optional     | The public URL. Without it, `localhost` and `*.vercel.app` are accepted.                                                                                                                                 |
+| `RESEND_API_KEY`          | For email    | [Resend](https://resend.com) API key. With `EMAIL_FROM`, turns on password reset and verification emails in production. In development the links are printed to the terminal instead.                    |
+| `EMAIL_FROM`              | For email    | Sender, e.g. `FinPilot <no-reply@your-domain.dev>`. Its domain must be verified in Resend.                                                                                                               |
 | `NEXT_PUBLIC_API_MOCKING` | Optional     | `enabled`: demo only, no backend. `disabled`: hide the demo.                                                                                                                                             |
 
 ### Deploying to Vercel
@@ -120,6 +126,8 @@ data** in the sidebar starts it over.
    the **Production** and **Preview** environments. This sets `DATABASE_URL` (or
    `<PREFIX>_DATABASE_URL` if a prefix was chosen; both are found).
 2. Add `BETTER_AUTH_SECRET` under Settings → Environment Variables.
+   Optionally add `RESEND_API_KEY` and `EMAIL_FROM` for password reset and email
+   verification; without them those features are hidden.
 3. Deploy. The `vercel-build` script applies the migrations in `drizzle/` before
    building; the build log shows `[db:migrate] Database is up to date.` If it says no
    database URL was found instead, the database is not connected to that environment,
