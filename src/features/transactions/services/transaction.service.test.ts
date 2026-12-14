@@ -154,3 +154,31 @@ describe("transactionService.create", () => {
     expect((await service.list()).meta.total).toBe(15);
   });
 });
+
+describe("transactionService.update / remove", () => {
+  it("replaces a transaction", async () => {
+    const { id, ...rest } = (await service.list()).data[0]!;
+    const saved = await service.update(id, { ...rest, title: "Concert (VIP)" });
+    expect(saved).toMatchObject({ id, title: "Concert (VIP)" });
+    expect((await service.list()).data[0]?.title).toBe("Concert (VIP)");
+  });
+
+  it("returns 404 when updating a transaction that does not exist", async () => {
+    const { id, ...rest } = (await service.list()).data[0]!;
+    expect(id).not.toBe("txn_missing");
+    const error = await apiError(service.update("txn_missing", rest));
+    expect(error.status).toBe(404);
+  });
+
+  it("deletes a transaction", async () => {
+    await service.remove("txn_015");
+    const page = await service.list();
+    expect(page.meta.total).toBe(14);
+    expect(ids(page)).not.toContain("txn_015");
+  });
+
+  it("returns 404 when deleting twice", async () => {
+    await service.remove("txn_015");
+    expect((await apiError(service.remove("txn_015"))).status).toBe(404);
+  });
+});

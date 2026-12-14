@@ -2,13 +2,13 @@
 
 import { useFlash } from "@/components/ui/flash";
 import { AddTransactionDialog } from "@/features/transactions/components/add-transaction-dialog";
-import { TransactionsView } from "@/features/transactions/components/transactions-view";
+import { ManageTransactions } from "@/features/transactions/components/manage-transactions";
 import { useTransactionFilters } from "@/features/transactions/hooks/use-transaction-filters";
 
 /** Binds the URL to the view. Kept separate so the view itself stays URL-agnostic. */
 export function TransactionsPageClient() {
   const { filters, setFilters, clearFilters } = useTransactionFilters();
-  const { flash, node: flashNode } = useFlash();
+  const { flash, node: flashNode } = useFlash(6000);
 
   return (
     <div className="space-y-4">
@@ -16,10 +16,11 @@ export function TransactionsPageClient() {
         {flashNode}
         <AddTransactionDialog onCreated={(t) => flash(`Added “${t.title}”.`)} />
       </div>
-      <TransactionsView
+      <ManageTransactions
         filters={filters}
         onFiltersChange={setFilters}
         onClearFilters={clearFilters}
+        onMessage={flash}
       />
     </div>
   );
