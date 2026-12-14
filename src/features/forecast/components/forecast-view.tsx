@@ -130,7 +130,7 @@ function ForecastBody({ forecast, busy }: { forecast: ForecastData; busy: boolea
         <ForecastChart forecast={forecast} />
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <Card>
           <h3 className="mb-4 text-base font-semibold tracking-tight text-ink">
             {text.howTitle}
@@ -165,7 +165,10 @@ function ForecastBody({ forecast, busy }: { forecast: ForecastData; busy: boolea
                     <td className="py-2 pr-4 whitespace-nowrap text-ink-3">
                       {f.date(e.date)}
                     </td>
-                    <th scope="row" className="py-2 pr-4 font-normal text-ink">
+                    <th
+                      scope="row"
+                      className="py-2 pr-4 font-normal break-words text-ink"
+                    >
                       {e.title}
                       {e.overdue && (
                         <span className="ml-2 text-xs text-ink-3">

@@ -15,9 +15,9 @@ export function TransactionsPageClient() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         {flashNode}
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
           <TransactionCsvActions filters={filters} onMessage={flash} />
           <AddTransactionDialog
             onCreated={(created) => flash(t.transactions.added(created.title))}
