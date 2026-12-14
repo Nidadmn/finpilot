@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { enableMocking } from "@/mocks/enable-mocking";
 
 export type ApiErrorKind = "http" | "invalid-response" | "network";
 
@@ -44,10 +45,19 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-export function createApiClient(baseUrl: string): ApiClient {
+export type ApiClientOptions = {
+  /** Awaited before every request, e.g. until the mock service worker is ready. */
+  beforeRequest?: () => Promise<void>;
+};
+
+export function createApiClient(
+  baseUrl: string,
+  options: ApiClientOptions = {},
+): ApiClient {
   return {
     async get(path, schema, params = {}) {
       const url = buildUrl(baseUrl, path, params);
+      await options.beforeRequest?.();
 
       let response: Response;
       try {
@@ -86,4 +96,6 @@ function defaultBaseUrl(): string {
   return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000";
 }
 
-export const apiClient = createApiClient(defaultBaseUrl());
+export const apiClient = createApiClient(defaultBaseUrl(), {
+  beforeRequest: enableMocking,
+});
