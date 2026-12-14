@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw/http";
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { server } from "@/mocks/server";
-import { createApiClient } from "./api-client";
+import { ApiError, createApiClient } from "./api-client";
 
 const okSchema = z.object({ ok: z.literal(true) });
 
@@ -42,5 +42,20 @@ describe("createApiClient beforeRequest", () => {
 
     await expect(client.get("/api/ping", okSchema)).rejects.toThrow("worker failed");
     expect(requested).toBe(false);
+  });
+});
+
+describe("createApiClient cancellation", () => {
+  it("rethrows an abort untouched instead of reporting a network error", async () => {
+    server.use(http.get("*/api/ping", () => HttpResponse.json({ ok: true })));
+    const client = createApiClient("http://finpilot.test");
+    const controller = new AbortController();
+    controller.abort();
+
+    const error = await client
+      .get("/api/ping", okSchema, {}, { signal: controller.signal })
+      .catch((e: unknown) => e);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ name: "AbortError" });
   });
 });
