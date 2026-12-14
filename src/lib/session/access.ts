@@ -1,7 +1,12 @@
 import { localizePath, type Locale } from "@/i18n/config";
 
 /** Pages anyone may open; every other page needs an account or the demo. */
-export const AUTH_PAGES = ["/login", "/signup"] as const;
+export const AUTH_PAGES = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+] as const;
 
 export type AccessInput = {
   locale: Locale;

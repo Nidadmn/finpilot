@@ -18,7 +18,7 @@ let api: (request: Request) => Promise<Response>;
 beforeAll(async () => {
   process.env.BETTER_AUTH_SECRET ??= "test-secret-test-secret-test-secret-0123";
   db = await createLocalDatabase();
-  auth = createAuth(db);
+  auth = createAuth(db, { mailer: undefined });
   api = createApiHandler({
     routes,
     getUserId: async (request) =>

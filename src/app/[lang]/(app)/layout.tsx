@@ -5,6 +5,7 @@ import { LanguageSwitch } from "@/components/layout/language-switch";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { ThemeSwitch } from "@/components/layout/theme-switch";
+import { VerifyEmailBanner } from "@/features/auth/components/verify-email-banner";
 import { getI18n } from "@/i18n/get-dictionary";
 
 export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
@@ -41,7 +42,10 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
           </div>
         </header>
         <main id="content" className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-          <div className="mx-auto max-w-7xl">{children}</div>
+          <div className="mx-auto max-w-7xl">
+            <VerifyEmailBanner />
+            {children}
+          </div>
         </main>
       </div>
     </div>

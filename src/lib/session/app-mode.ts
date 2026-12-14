@@ -59,3 +59,11 @@ export function enterDemo(): void {
 export function leaveDemo(): void {
   writeDemoCookie("", 0);
 }
+
+/**
+ * Whether this build can send email, so "Forgot password?" and the
+ * verification banner are offered. Set in next.config.ts.
+ */
+export function emailAvailable(value = process.env.FINPILOT_EMAIL_ENABLED): boolean {
+  return value !== "false";
+}
