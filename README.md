@@ -1,5 +1,10 @@
 # FinPilot
 
+**[Live demo → finpilot-inky.vercel.app](https://finpilot-inky.vercel.app)** · no sign-up
+needed, the demo runs on sample data in your browser.
+
+![FinPilot dashboard](docs/screenshots/dashboard-light.png)
+
 A personal finance app for tracking transactions, budgets, savings goals and recurring
 payments, with a cash flow forecast, rule-based insights and an explainable financial
 health score. Available in Turkish and English, in light and dark themes.
@@ -7,6 +12,19 @@ health score. Available in Turkish and English, in light and dark themes.
 Sign up with an email and password and your data is stored in Postgres, available on any
 device. Or choose **Try the demo** on the sign-in page: the same API then runs in the
 browser on sample data, with no account.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/dashboard-dark.png" alt="Dashboard in dark mode"></td>
+    <td width="50%"><img src="docs/screenshots/transactions.png" alt="Transactions with filters"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile-dashboard.png" alt="Dashboard on a phone" width="260">
+  &nbsp;
+  <img src="docs/screenshots/mobile-transactions.png" alt="Transactions on a phone, dark mode" width="260">
+</p>
 
 ## Features
 
@@ -89,20 +107,23 @@ data** in the sidebar starts it over.
 
 ### Environment variables
 
-| Variable                  | Needed       | What it is                                                                                                                   |
-| ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET`      | Always       | Signs session cookies. A long random string.                                                                                 |
-| `DATABASE_URL`            | For accounts | Postgres connection string. Unset locally: PGlite in `.data/` is used. A production build without it is a demo for everyone. |
-| `BETTER_AUTH_URL`         | Optional     | The public URL. Without it, `localhost` and `*.vercel.app` are accepted.                                                     |
-| `NEXT_PUBLIC_API_MOCKING` | Optional     | `enabled`: demo only, no backend. `disabled`: hide the demo.                                                                 |
+| Variable                  | Needed       | What it is                                                                                                                                                                                               |
+| ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`      | Always       | Signs session cookies. A long random string.                                                                                                                                                             |
+| `DATABASE_URL`            | For accounts | Postgres connection string. A Neon-prefixed name (`STORAGE_DATABASE_URL`, `*_POSTGRES_URL`) also works. Unset locally: PGlite in `.data/` is used. A production build without it is a demo for everyone. |
+| `BETTER_AUTH_URL`         | Optional     | The public URL. Without it, `localhost` and `*.vercel.app` are accepted.                                                                                                                                 |
+| `NEXT_PUBLIC_API_MOCKING` | Optional     | `enabled`: demo only, no backend. `disabled`: hide the demo.                                                                                                                                             |
 
 ### Deploying to Vercel
 
-1. In the Vercel project, add a Postgres database (Storage → Neon). This sets
-   `DATABASE_URL`.
+1. In the Vercel project, add a Postgres database (Storage → Neon) and connect it to
+   the **Production** and **Preview** environments. This sets `DATABASE_URL` (or
+   `<PREFIX>_DATABASE_URL` if a prefix was chosen; both are found).
 2. Add `BETTER_AUTH_SECRET` under Settings → Environment Variables.
 3. Deploy. The `vercel-build` script applies the migrations in `drizzle/` before
-   building.
+   building; the build log shows `[db:migrate] Database is up to date.` If it says no
+   database URL was found instead, the database is not connected to that environment,
+   and the site is built as a demo for everyone.
 
 ## Scripts
 
