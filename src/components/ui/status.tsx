@@ -1,10 +1,12 @@
-export type StatusTone = "good" | "warning" | "serious" | "critical";
+/** "info" is neutral: news, not a state, so it never borrows a status color. */
+export type StatusTone = "good" | "warning" | "serious" | "critical" | "info";
 
 const color: Record<StatusTone, string> = {
   good: "var(--status-good)",
   warning: "var(--status-warning)",
   serious: "var(--status-serious)",
   critical: "var(--status-critical)",
+  info: "var(--status-info)",
 };
 
 export const statusColor = (tone: StatusTone) => color[tone];
@@ -41,6 +43,12 @@ function StatusIcon({ tone }: { tone: StatusTone }) {
         <>
           <rect x="1.8" y="1.8" width="12.4" height="12.4" rx="2" strokeWidth="1.5" />
           <path d="M5 8h6" />
+        </>
+      )}
+      {tone === "info" && (
+        <>
+          <circle cx="8" cy="8" r="6.5" strokeWidth="1.5" />
+          <path d="M8 7.4v3.8M8 4.9v.1" />
         </>
       )}
       {tone === "critical" && (

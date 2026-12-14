@@ -31,6 +31,13 @@ body {
   --status-warning: #fbb315;
   --status-serious: #f18a59;
   --status-critical: #dc3c3d;
+  --status-info: #71717a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --status-info: #a1a1aa;
+  }
 }
 
 /* Chart roles (dataviz reference palette, slots 1-2; validated light and dark). */
