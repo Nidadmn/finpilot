@@ -1,6 +1,7 @@
 import { accountSchema } from "@/features/accounts/schemas/account.schema";
 import { budgetSchema } from "@/features/budgets/schemas/budget.schema";
 import { categorySchema } from "@/features/categories/schemas/category.schema";
+import { goalSchema } from "@/features/goals/schemas/goal.schema";
 import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
 
 /**
@@ -75,4 +76,55 @@ export const seedBudgets = budgetSchema.array().parse([
   { id: "bud_transport", categoryId: "transport", monthlyLimit: 60000 },
   { id: "bud_rent", categoryId: "rent", monthlyLimit: 1200000 },
   { id: "bud_entertainment", categoryId: "entertainment", monthlyLimit: 50000 },
+]);
+
+/** Monthly contributions on the 1st, from `from` for `count` months. */
+function monthly(prefix: string, from: string, count: number, amount: number) {
+  const [year, month] = from.split("-").map(Number) as [number, number];
+  return Array.from({ length: count }, (_, i) => {
+    const index = year * 12 + (month - 1) + i;
+    const key = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+    return { id: `${prefix}_${i + 1}`, amount, date: `${key}-01` };
+  });
+}
+
+/**
+ * Judged on 2026-11-14 (the day tests use as today): one goal on track, one
+ * behind, one completed and one without a deadline.
+ */
+export const seedGoals = goalSchema.array().parse([
+  {
+    id: "goal_emergency",
+    name: "Emergency fund",
+    targetAmount: 6000000,
+    targetDate: "2027-04-30",
+    createdOn: "2026-05-01",
+    contributions: monthly("con_emergency", "2026-05", 7, 500000),
+  },
+  {
+    id: "goal_holiday",
+    name: "Summer holiday",
+    targetAmount: 2500000,
+    targetDate: "2027-06-01",
+    createdOn: "2026-09-01",
+    contributions: [
+      { id: "con_holiday_1", amount: 200000, date: "2026-09-01" },
+      { id: "con_holiday_2", amount: 150000, date: "2026-10-01" },
+    ],
+  },
+  {
+    id: "goal_laptop",
+    name: "New laptop",
+    targetAmount: 4500000,
+    targetDate: "2026-10-31",
+    createdOn: "2026-03-01",
+    contributions: monthly("con_laptop", "2026-03", 8, 562500),
+  },
+  {
+    id: "goal_gift",
+    name: "Wedding gift",
+    targetAmount: 300000,
+    createdOn: "2026-10-01",
+    contributions: [{ id: "con_gift_1", amount: 100000, date: "2026-10-01" }],
+  },
 ]);

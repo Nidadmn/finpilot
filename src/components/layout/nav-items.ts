@@ -5,4 +5,5 @@ export const navItems: readonly NavItem[] = [
   { href: "/", label: "Dashboard" },
   { href: "/transactions", label: "Transactions" },
   { href: "/budgets", label: "Budgets" },
+  { href: "/goals", label: "Goals" },
 ];

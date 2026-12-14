@@ -100,3 +100,25 @@ export function addMonths(date: CalendarDate, count: number): CalendarDate {
   const day = Math.min(Number(date.slice(8, 10)), daysInMonth(year, month));
   return parseCalendarDate(`${target}-${String(day).padStart(2, "0")}`);
 }
+
+const MS_PER_DAY = 86_400_000;
+
+/** Days since 1970-01-01 for a calendar day. UTC is only arithmetic here. */
+function dayNumber(date: CalendarDate): number {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  return Date.UTC(y, m - 1, d) / MS_PER_DAY;
+}
+
+/** Whole days from one date to another; negative when `to` is earlier. */
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  return dayNumber(to) - dayNumber(from);
+}
+
+/** Moves a date by whole days across month and year ends (and leap days). */
+export function addDays(date: CalendarDate, count: number): CalendarDate {
+  const moved = new Date((dayNumber(date) + count) * MS_PER_DAY);
+  const y = String(moved.getUTCFullYear()).padStart(4, "0");
+  const m = String(moved.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(moved.getUTCDate()).padStart(2, "0");
+  return parseCalendarDate(`${y}-${m}-${d}`);
+}

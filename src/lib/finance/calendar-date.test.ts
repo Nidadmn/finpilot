@@ -9,6 +9,8 @@ import {
   parseCalendarDate,
   toCalendarDate,
   toMonthKey,
+  addDays,
+  daysBetween,
 } from "./calendar-date";
 
 describe("parseCalendarDate", () => {
@@ -101,5 +103,28 @@ describe("addMonths", () => {
     ["2026-12-31", 12, "2027-12-31"],
   ])("%s + %i month(s) = %s", (date, count, expected) => {
     expect(addMonths(d(date), count)).toBe(expected);
+  });
+});
+
+describe("daysBetween / addDays", () => {
+  const d = parseCalendarDate;
+
+  it.each([
+    ["2026-11-14", "2026-11-14", 0],
+    ["2026-11-14", "2026-11-15", 1],
+    ["2026-11-15", "2026-11-14", -1],
+    ["2026-10-31", "2026-11-01", 1],
+    ["2026-12-31", "2027-01-01", 1],
+    ["2028-02-28", "2028-03-01", 2], // leap year
+    ["2026-02-28", "2026-03-01", 1],
+    ["2026-01-01", "2027-01-01", 365],
+  ])("from %s to %s is %i days", (from, to, days) => {
+    expect(daysBetween(d(from), d(to))).toBe(days);
+    expect(addDays(d(from), days)).toBe(to);
+  });
+
+  it("ignores daylight saving changes (Europe moves clocks in late October)", () => {
+    expect(daysBetween(d("2026-10-24"), d("2026-10-26"))).toBe(2);
+    expect(addDays(d("2026-03-28"), 2)).toBe("2026-03-30");
   });
 });

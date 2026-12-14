@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toMonthKey } from "@/lib/finance/calendar-date";
-import { anchorToMonth } from "./demo";
-import { seedTransactions } from "./seed";
+import { anchorToMonth, shiftGoal } from "./demo";
+import { seedGoals, seedTransactions } from "./seed";
 
 describe("anchorToMonth", () => {
   it("makes the latest month the target month and keeps the month gaps", () => {
@@ -24,5 +24,21 @@ describe("anchorToMonth", () => {
     const before = seedTransactions.map((t) => t.date);
     anchorToMonth(seedTransactions, "2030-01");
     expect(seedTransactions.map((t) => t.date)).toEqual(before);
+  });
+});
+
+describe("shiftGoal", () => {
+  it("moves the start, the deadline and every contribution by the same months", () => {
+    const [goal] = seedGoals.filter((g) => g.id === "goal_emergency");
+    const moved = shiftGoal(goal!, 1);
+    expect(moved.createdOn).toBe("2026-06-01");
+    expect(moved.targetDate).toBe("2027-05-30");
+    expect(moved.contributions.map((c) => c.date).at(-1)).toBe("2026-12-01");
+    expect(moved.contributions).toHaveLength(goal!.contributions.length);
+  });
+
+  it("keeps a goal without a deadline without one", () => {
+    const gift = seedGoals.find((g) => g.id === "goal_gift")!;
+    expect(shiftGoal(gift, 3).targetDate).toBeUndefined();
   });
 });

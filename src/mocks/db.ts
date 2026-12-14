@@ -1,12 +1,16 @@
 import { budgetSchema } from "@/features/budgets/schemas/budget.schema";
-import {
-  transactionSchema,
-  type Transaction,
-} from "@/features/transactions/schemas/transaction.schema";
+import { goalSchema } from "@/features/goals/schemas/goal.schema";
+import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
 import { toCalendarDate, toMonthKey } from "@/lib/finance/calendar-date";
 import { createCollection } from "./collection";
-import { anchorToMonth } from "./data/demo";
-import { seedAccounts, seedBudgets, seedCategories, seedTransactions } from "./data/seed";
+import { anchorToMonth, monthShiftTo, shiftGoal } from "./data/demo";
+import {
+  seedAccounts,
+  seedBudgets,
+  seedCategories,
+  seedGoals,
+  seedTransactions,
+} from "./data/seed";
 
 /** Today, or a fixed day in tests so results never depend on the calendar. */
 export function demoToday() {
@@ -16,21 +20,21 @@ export function demoToday() {
 }
 
 /**
- * Tests use the fixed seed. The live demo shifts it to the current month,
- * so "this month" always has data.
+ * The live demo moves every seeded date by the same number of months, so
+ * "this month" always has data and goal schedules stay meaningful. In tests
+ * "today" is in the seed's latest month, so the shift is zero.
  */
-function initialTransactions(): Transaction[] {
-  if (process.env.VITEST) return [...seedTransactions];
-  return anchorToMonth(seedTransactions, toMonthKey(demoToday()));
-}
+const demoShift = () => monthShiftTo(seedTransactions, toMonthKey(demoToday()));
 
 const collections = {
-  transactions: createCollection(
-    "finpilot:transactions:v1",
-    transactionSchema,
-    initialTransactions,
+  transactions: createCollection("finpilot:transactions:v1", transactionSchema, () =>
+    anchorToMonth(seedTransactions, toMonthKey(demoToday())),
   ),
   budgets: createCollection("finpilot:budgets:v1", budgetSchema, () => [...seedBudgets]),
+  goals: createCollection("finpilot:goals:v1", goalSchema, () => {
+    const shift = demoShift();
+    return seedGoals.map((g) => shiftGoal(g, shift));
+  }),
 };
 
 export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;
