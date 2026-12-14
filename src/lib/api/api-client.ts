@@ -19,11 +19,17 @@ export class ApiError extends Error {
 
 export type QueryParams = Record<string, string | number | undefined>;
 
+export type RequestOptions = {
+  /** Aborts the request, e.g. when TanStack Query no longer needs the result. */
+  signal?: AbortSignal;
+};
+
 export type ApiClient = {
   get<S extends z.ZodType>(
     path: string,
     schema: S,
     params?: QueryParams,
+    requestOptions?: RequestOptions,
   ): Promise<z.output<S>>;
 };
 
@@ -55,14 +61,16 @@ export function createApiClient(
   options: ApiClientOptions = {},
 ): ApiClient {
   return {
-    async get(path, schema, params = {}) {
+    async get(path, schema, params = {}, { signal } = {}) {
       const url = buildUrl(baseUrl, path, params);
       await options.beforeRequest?.();
 
       let response: Response;
       try {
-        response = await fetch(url, { headers: { Accept: "application/json" } });
+        response = await fetch(url, { headers: { Accept: "application/json" }, signal });
       } catch (cause) {
+        // A cancellation is not a failure: rethrow it untouched so callers can tell.
+        if (signal?.aborted) throw cause;
         throw new ApiError(`Network error: GET ${url.pathname}`, "network", 0, cause);
       }
 
