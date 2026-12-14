@@ -59,7 +59,12 @@ const fail = (error: string): CsvImport => ({ ok: false, error });
  */
 export function readTransactionsCsv(
   text: string,
-  context: { categories: readonly Category[]; accountId: string },
+  context: {
+    categories: readonly Category[];
+    accountId: string;
+    /** Other names a category may appear under (another language's). */
+    aliases?: (category: Category) => (string | undefined)[];
+  },
 ): CsvImport {
   let rows;
   try {
@@ -92,6 +97,9 @@ export function readTransactionsCsv(
   for (const c of context.categories) {
     byKey.set(c.id.toLowerCase(), c);
     byKey.set(c.name.toLowerCase(), c);
+    for (const alias of context.aliases?.(c) ?? []) {
+      if (alias) byKey.set(alias.toLowerCase(), c);
+    }
   }
 
   const valid: CsvValidRow[] = [];

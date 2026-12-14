@@ -3,7 +3,13 @@ import { goalSchema } from "@/features/goals/schemas/goal.schema";
 import { recurringSchema } from "@/features/recurring/schemas/recurring.schema";
 import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
 import { toCalendarDate, toMonthKey } from "@/lib/finance/calendar-date";
-import { createCollection } from "./collection";
+import { createCollection, DEMO_STORAGE_PREFIX } from "./collection";
+import {
+  demoLocale,
+  localizeGoals,
+  localizeRecurring,
+  localizeTransactions,
+} from "./data/seed-locale";
 import { anchorToMonth, monthShiftTo, shiftGoal, shiftRecurring } from "./data/demo";
 import {
   seedAccounts,
@@ -29,18 +35,36 @@ export function demoToday() {
 const demoShift = () => monthShiftTo(seedTransactions, toMonthKey(demoToday()));
 
 const collections = {
-  transactions: createCollection("finpilot:transactions:v1", transactionSchema, () =>
-    anchorToMonth(seedTransactions, toMonthKey(demoToday())),
+  transactions: createCollection(
+    `${DEMO_STORAGE_PREFIX}transactions:v1`,
+    transactionSchema,
+    () =>
+      localizeTransactions(
+        anchorToMonth(seedTransactions, toMonthKey(demoToday())),
+        demoLocale(),
+      ),
   ),
-  budgets: createCollection("finpilot:budgets:v1", budgetSchema, () => [...seedBudgets]),
-  goals: createCollection("finpilot:goals:v1", goalSchema, () => {
+  budgets: createCollection(`${DEMO_STORAGE_PREFIX}budgets:v1`, budgetSchema, () => [
+    ...seedBudgets,
+  ]),
+  goals: createCollection(`${DEMO_STORAGE_PREFIX}goals:v1`, goalSchema, () => {
     const shift = demoShift();
-    return seedGoals.map((g) => shiftGoal(g, shift));
+    return localizeGoals(
+      seedGoals.map((g) => shiftGoal(g, shift)),
+      demoLocale(),
+    );
   }),
-  recurring: createCollection("finpilot:recurring:v1", recurringSchema, () => {
-    const shift = demoShift();
-    return seedRecurring.map((r) => shiftRecurring(r, shift));
-  }),
+  recurring: createCollection(
+    `${DEMO_STORAGE_PREFIX}recurring:v1`,
+    recurringSchema,
+    () => {
+      const shift = demoShift();
+      return localizeRecurring(
+        seedRecurring.map((r) => shiftRecurring(r, shift)),
+        demoLocale(),
+      );
+    },
+  ),
 };
 
 export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID()}`;

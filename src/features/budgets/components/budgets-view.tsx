@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -10,8 +11,9 @@ import {
   useCategories,
   useCategoriesById,
 } from "@/features/categories/hooks/use-categories";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
-import { formatMoney, formatMoneyInput } from "@/lib/finance/format";
+import { formatMoneyInput } from "@/lib/finance/format";
 import {
   useBudgets,
   useCreateBudget,
@@ -33,6 +35,8 @@ export function BudgetsView({
   onMonthChange: (month: string) => void;
   onMessage: (message: string) => void;
 }) {
+  const { t, f } = useI18n();
+  const text = t.budgets;
   const budgets = useBudgets(month);
   const categories = useCategories();
   const categoriesById = useCategoriesById();
@@ -59,15 +63,15 @@ export function BudgetsView({
     if (!target) return;
     setDeleting(null);
     remove.mutate(target.id, {
-      onSuccess: () => onMessage(`Deleted the ${nameOf(target.categoryId)} budget.`),
-      onError: (error) =>
-        onMessage(`Couldn't delete the budget: ${describeError(error)}`),
+      onSuccess: () => onMessage(text.deleted(nameOf(target.categoryId))),
+      onError: (error) => onMessage(text.deleteFailed(describeError(error, t.errors))),
     });
   }
 
   const addButton = (
     <Button variant="primary" onClick={openAdd} disabled={!canAdd}>
-      Add budget
+      <Plus aria-hidden />
+      {text.add}
     </Button>
   );
 
@@ -76,27 +80,27 @@ export function BudgetsView({
       <MonthSwitcher month={month} onMonthChange={onMonthChange} />
 
       {budgets.isPending ? (
-        <TableSkeleton rows={4} label="Loading budgets" />
+        <TableSkeleton rows={4} label={text.loading} />
       ) : budgets.isError ? (
         <ErrorState
-          message={describeError(budgets.error)}
+          message={describeError(budgets.error, t.errors)}
           onRetry={() => void budgets.refetch()}
         />
       ) : budgets.data.budgets.length === 0 ? (
         <EmptyState
-          title="No budgets yet"
-          description="Set a monthly limit for a spending category to see how much is left."
+          title={text.emptyTitle}
+          description={text.emptyDescription}
           action={addButton}
         />
       ) : (
         <Card className="viz-root">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-4 dark:border-zinc-800">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
             <div>
-              <p className="text-sm text-zinc-500">Spent of all budgets</p>
-              <p className="text-2xl font-semibold">
-                {formatMoney(budgets.data.total.spent)}{" "}
-                <span className="text-base font-normal text-zinc-500">
-                  of {formatMoney(budgets.data.total.limit)}
+              <p className="text-sm text-ink-3">{text.spentOfAll}</p>
+              <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+                {f.money(budgets.data.total.spent)}{" "}
+                <span className="text-base font-normal text-ink-3">
+                  {text.ofTotal(f.money(budgets.data.total.limit))}
                 </span>
               </p>
             </div>
@@ -104,8 +108,8 @@ export function BudgetsView({
           </div>
           <ul
             aria-busy={budgets.isPlaceholderData}
-            aria-label="Budgets"
-            className={`divide-y divide-zinc-200 dark:divide-zinc-800 ${budgets.isPlaceholderData ? "opacity-60" : ""}`}
+            aria-label={text.list}
+            className={`divide-y divide-line ${budgets.isPlaceholderData ? "opacity-60" : ""}`}
           >
             {budgets.data.budgets.map((budget) => {
               const name = nameOf(budget.categoryId);
@@ -119,7 +123,8 @@ export function BudgetsView({
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
-                        aria-label={`Edit ${name} budget`}
+                        size="sm"
+                        aria-label={text.editLabel(name)}
                         onClick={() =>
                           setEditing({
                             budget,
@@ -130,15 +135,16 @@ export function BudgetsView({
                           })
                         }
                       >
-                        Edit
+                        {t.common.edit}
                       </Button>
                       <Button
                         variant="ghost"
-                        aria-label={`Delete ${name} budget`}
-                        className="text-red-700 dark:text-red-400"
+                        size="sm"
+                        aria-label={text.deleteLabel(name)}
+                        className="text-danger! hover:bg-danger-soft"
                         onClick={() => setDeleting(budget)}
                       >
-                        Delete
+                        {t.common.delete}
                       </Button>
                     </div>
                   }
@@ -146,33 +152,28 @@ export function BudgetsView({
               );
             })}
           </ul>
-          {!canAdd && (
-            <p className="pt-2 text-xs text-zinc-500">
-              Every expense category has a budget.
-            </p>
-          )}
+          {!canAdd && <p className="pt-2 text-xs text-ink-3">{text.allBudgeted}</p>}
         </Card>
       )}
 
       <Modal
         open={editing !== null}
-        title={editing?.budget ? "Edit budget" : "Add budget"}
+        title={editing?.budget ? text.editTitle : text.add}
         onClose={() => setEditing(null)}
       >
         {editing && (
           <BudgetForm
             categories={available(editing.budget?.categoryId)}
             defaultValues={editing.defaults}
-            submitLabel={editing.budget ? "Save changes" : "Add budget"}
+            submitLabel={editing.budget ? t.common.saveChanges : text.add}
             onCancel={() => setEditing(null)}
             onSubmit={async (values) => {
               const saved = editing.budget
                 ? await update.mutateAsync({ id: editing.budget.id, input: values })
                 : await create.mutateAsync(values);
               setEditing(null);
-              onMessage(
-                `${editing.budget ? "Saved" : "Added"} the ${nameOf(saved.categoryId)} budget.`,
-              );
+              const name = nameOf(saved.categoryId);
+              onMessage(editing.budget ? text.saved(name) : text.added(name));
             }}
           />
         )}
@@ -180,13 +181,9 @@ export function BudgetsView({
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete budget?"
-        description={
-          deleting
-            ? `The ${nameOf(deleting.categoryId)} budget will be removed. Its transactions stay.`
-            : ""
-        }
-        confirmLabel="Delete"
+        title={text.deleteTitle}
+        description={deleting ? text.deleteDescription(nameOf(deleting.categoryId)) : ""}
+        confirmLabel={t.common.delete}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
       />

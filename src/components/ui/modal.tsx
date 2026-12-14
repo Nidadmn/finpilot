@@ -33,10 +33,10 @@ export function Modal({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:bg-zinc-900 dark:text-zinc-100"
+      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-surface p-0 text-ink shadow-pop backdrop:bg-black/50 backdrop:backdrop-blur-[2px]"
     >
       <div className="p-6">
-        <h2 id={titleId} className="mb-4 text-lg font-semibold">
+        <h2 id={titleId} className="mb-5 text-lg font-semibold tracking-tight">
           {title}
         </h2>
         {open && children}

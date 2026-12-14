@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { seedBudgets, seedTransactions } from "./data/seed";
 
-const KEY = "finpilot:transactions:v1";
+const KEY = "finpilot:data:transactions:v1";
 
 /** db reads storage when the module loads, so each case imports a fresh copy. */
 async function freshDb() {
@@ -39,7 +39,7 @@ describe("db persistence", () => {
   it("keeps budgets across a reload too, in their own key", async () => {
     const first = await freshDb();
     first.budgets.remove("bud_food");
-    expect(localStorage.getItem("finpilot:budgets:v1")).not.toBeNull();
+    expect(localStorage.getItem("finpilot:data:budgets:v1")).not.toBeNull();
 
     const reloaded = await freshDb();
     expect(reloaded.budgets.all()).toHaveLength(seedBudgets.length - 1);

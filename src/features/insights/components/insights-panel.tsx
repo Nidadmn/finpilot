@@ -1,32 +1,38 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { ErrorState, TableSkeleton } from "@/components/ui/states";
 import { StatusBadge, type StatusTone } from "@/components/ui/status";
 import { useCategoriesById } from "@/features/categories/hooks/use-categories";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
 import { useInsights } from "../hooks/use-insights";
 import type { InsightSeverity } from "../schemas/insight.schema";
 import { describeInsight } from "../utils/describe-insight";
 
-const SEVERITY: Record<InsightSeverity, { tone: StatusTone; label: string }> = {
-  critical: { tone: "critical", label: "Needs attention" },
-  warning: { tone: "warning", label: "Watch" },
-  info: { tone: "info", label: "Heads up" },
-  positive: { tone: "good", label: "Good news" },
+const TONE: Record<InsightSeverity, StatusTone> = {
+  critical: "critical",
+  warning: "warning",
+  info: "info",
+  positive: "good",
 };
 
 /** The most important findings first; the rest stay one click away. */
 export function InsightsPanel({ month, limit = 5 }: { month: string; limit?: number }) {
+  const i18n = useI18n();
+  const { t, href } = i18n;
   const insights = useInsights(month);
   const categoriesById = useCategoriesById();
   const categoryName = (id: string) => categoriesById.get(id)?.name ?? id;
 
-  if (insights.isPending) return <TableSkeleton rows={3} label="Loading insights" />;
+  if (insights.isPending) {
+    return <TableSkeleton rows={3} label={t.insights.loading} />;
+  }
   if (insights.isError) {
     return (
       <ErrorState
-        message={describeError(insights.error)}
+        message={describeError(insights.error, t.errors)}
         onRetry={() => void insights.refetch()}
       />
     );
@@ -36,22 +42,28 @@ export function InsightsPanel({ month, limit = 5 }: { month: string; limit?: num
   const shown = all.slice(0, limit);
   return (
     <div>
-      <ul aria-label="Insights" className="divide-y divide-zinc-200 dark:divide-zinc-800">
+      <ul aria-label={t.insights.list} className="divide-y divide-line">
         {shown.map((insight) => {
-          const text = describeInsight(insight, { month, categoryName });
-          const severity = SEVERITY[insight.severity];
+          const text = describeInsight(insight, { month, categoryName, i18n });
           return (
-            <li key={insight.id} className="flex flex-col gap-1 py-3 first:pt-0">
-              <StatusBadge tone={severity.tone} label={severity.label} />
-              <p className="font-medium">{text.title}</p>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <li
+              key={insight.id}
+              className="flex flex-col gap-1.5 py-4 first:pt-0 last:pb-0"
+            >
+              <StatusBadge
+                tone={TONE[insight.severity]}
+                label={t.insights.severity[insight.severity]}
+              />
+              <p className="font-medium text-ink">{text.title}</p>
+              <p className="text-sm text-ink-2">
                 {text.detail}{" "}
                 {text.link && (
                   <Link
-                    href={text.link.href}
-                    className="font-medium whitespace-nowrap text-emerald-700 underline dark:text-emerald-400"
+                    href={href(text.link.href)}
+                    className="inline-flex items-center gap-0.5 font-medium whitespace-nowrap text-brand-soft-ink hover:underline"
                   >
                     {text.link.label}
+                    <ArrowRight aria-hidden className="size-3.5" />
                   </Link>
                 )}
               </p>
@@ -60,8 +72,8 @@ export function InsightsPanel({ month, limit = 5 }: { month: string; limit?: num
         })}
       </ul>
       {all.length > shown.length && (
-        <p className="pt-2 text-xs text-zinc-500">
-          {all.length - shown.length} more, less urgent.
+        <p className="pt-3 text-xs text-ink-3">
+          {t.insights.more(all.length - shown.length)}
         </p>
       )}
     </div>

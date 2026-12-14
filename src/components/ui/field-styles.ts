@@ -1,3 +1,6 @@
 export const inputClass =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 aria-[invalid=true]:border-red-500 dark:border-zinc-700 dark:bg-zinc-950";
-export const labelClass = "mb-1 block text-sm font-medium";
+  "h-9 w-full rounded-lg border border-line-strong bg-surface px-3 text-sm text-ink shadow-card placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-3 focus:ring-(--ring) aria-[invalid=true]:border-danger [textarea&]:h-auto [textarea&]:py-2";
+export const labelClass = "mb-1.5 block text-sm font-medium text-ink";
+export const errorClass = "mt-1.5 text-xs text-danger";
+export const formAlertClass =
+  "rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger-ink";

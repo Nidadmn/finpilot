@@ -1,43 +1,39 @@
+import { createI18n, type I18n } from "@/i18n/i18n";
 import { HEALTH, type HealthComponentKey } from "@/lib/finance/health-score";
 import type { HealthComponentData } from "../schemas/health.schema";
 
-export const COMPONENT_LABEL: Record<HealthComponentKey, string> = {
-  savings: "Savings rate",
-  emergency: "Emergency fund",
-  budgets: "Budgets",
-  stability: "Spending stability",
-  bills: "Bills on time",
-};
+const english = createI18n("en");
 
-const pct = (ratio: number) => `${Math.round(ratio * 100)}%`;
+/** English labels, kept for callers outside the UI. */
+export const COMPONENT_LABEL: Record<HealthComponentKey, string> =
+  english.t.health.components;
 
 /** One sentence on what the component measured and what full marks take. */
-export function describeComponent(c: HealthComponentData): string {
+export function describeComponent(c: HealthComponentData, i18n: I18n = english): string {
+  const { t, f } = i18n;
+  const text = t.health;
   switch (c.unavailable) {
-    case "no-income":
-      return "No income recorded yet.";
-    case "no-spending":
-      return "No spending recorded yet.";
-    case "no-budgets":
-      return "No budgets set, so this is not counted.";
     case "not-enough-history":
-      return `Needs ${HEALTH.stabilityMinMonths} months of history.`;
+      return text.unavailable["not-enough-history"](HEALTH.stabilityMinMonths);
+    case "no-income":
+    case "no-spending":
+    case "no-budgets":
     case "no-recurring":
-      return "No recurring payments, so this is not counted.";
+      return text.unavailable[c.unavailable];
     case null:
       break;
   }
   const measure = c.measure ?? 0;
   switch (c.key) {
     case "savings":
-      return `You kept ${pct(measure)} of your income. Keeping ${pct(HEALTH.savingsTarget)} scores full marks.`;
+      return text.describe.savings(f.percent(measure), f.percent(HEALTH.savingsTarget));
     case "emergency":
-      return `Your balance covers ${measure.toFixed(1)} months of spending. ${HEALTH.emergencyMonths} months scores full marks.`;
+      return text.describe.emergency(f.decimal(measure, 1), HEALTH.emergencyMonths);
     case "budgets":
-      return `${c.counts?.good} of ${c.counts?.total} budgets are within their limit this month.`;
+      return text.describe.budgets(c.counts?.good ?? 0, c.counts?.total ?? 0);
     case "stability":
-      return `Monthly spending varies by about ${pct(measure)} around its average.`;
+      return text.describe.stability(f.percent(measure));
     case "bills":
-      return `${c.counts?.good} of ${c.counts?.total} recurring payments are up to date.`;
+      return text.describe.bills(c.counts?.good ?? 0, c.counts?.total ?? 0);
   }
 }

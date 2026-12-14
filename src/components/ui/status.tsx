@@ -64,7 +64,7 @@ function StatusIcon({ tone }: { tone: StatusTone }) {
 /** Icon + label. The label stays in the text color; only the icon is tinted. */
 export function StatusBadge({ tone, label }: { tone: StatusTone; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
       <StatusIcon tone={tone} />
       {label}
     </span>

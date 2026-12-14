@@ -2,19 +2,24 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { TableSkeleton } from "@/components/ui/states";
+import { getI18n } from "@/i18n/get-dictionary";
 import { TransactionsPageClient } from "./transactions-page-client";
 
-export const metadata: Metadata = { title: "Transactions" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t.pages.transactions.title };
+}
 
-export default function TransactionsPage() {
+export default async function TransactionsPage() {
+  const { t } = await getI18n();
   return (
     <>
       <PageHeader
-        title="Transactions"
-        description="Every income and expense, newest first."
+        title={t.pages.transactions.title}
+        description={t.pages.transactions.description}
       />
       {/* The client part reads the URL, so it streams in after the static shell. */}
-      <Suspense fallback={<TableSkeleton label="Loading transactions" />}>
+      <Suspense fallback={<TableSkeleton rows={5} label={t.common.loading} />}>
         <TransactionsPageClient />
       </Suspense>
     </>

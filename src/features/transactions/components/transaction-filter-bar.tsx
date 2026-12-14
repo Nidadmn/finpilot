@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { inputClass } from "@/components/ui/field-styles";
+import { useI18n } from "@/i18n/i18n-provider";
 import type { Category } from "@/features/categories/schemas/category.schema";
 import { parseCalendarDate, type CalendarDate } from "@/lib/finance/calendar-date";
 import type { TransactionType } from "../schemas/transaction.schema";
@@ -21,9 +23,8 @@ function toCalendarDate(value: string): CalendarDate | undefined {
   }
 }
 
-const fieldClass =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-const labelClass = "mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400";
+const fieldClass = inputClass;
+const labelClass = "mb-1.5 block text-xs font-medium text-ink-3";
 
 export function TransactionFilterBar({
   value,
@@ -36,6 +37,8 @@ export function TransactionFilterBar({
   onChange: (patch: TransactionFiltersPatch) => void;
   onClear: () => void;
 }) {
+  const { t } = useI18n();
+  const text = t.transactions;
   const id = useId();
   const [search, setSearch] = useState(value.search ?? "");
 
@@ -70,16 +73,16 @@ export function TransactionFilterBar({
   return (
     <div
       role="search"
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end"
+      className="grid gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto] lg:items-end"
     >
       <div>
         <label htmlFor={`${id}-search`} className={labelClass}>
-          Search
+          {text.search}
         </label>
         <input
           id={`${id}-search`}
           type="search"
-          placeholder="Title or note"
+          placeholder={text.searchPlaceholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className={fieldClass}
@@ -87,7 +90,7 @@ export function TransactionFilterBar({
       </div>
       <div>
         <label htmlFor={`${id}-type`} className={labelClass}>
-          Type
+          {text.type}
         </label>
         <select
           id={`${id}-type`}
@@ -95,14 +98,14 @@ export function TransactionFilterBar({
           onChange={(e) => changeType(e.target.value)}
           className={fieldClass}
         >
-          <option value="">All types</option>
-          <option value="INCOME">Income</option>
-          <option value="EXPENSE">Expense</option>
+          <option value="">{text.allTypes}</option>
+          <option value="INCOME">{t.common.income}</option>
+          <option value="EXPENSE">{t.common.expense}</option>
         </select>
       </div>
       <div>
         <label htmlFor={`${id}-category`} className={labelClass}>
-          Category
+          {text.category}
         </label>
         <select
           id={`${id}-category`}
@@ -110,7 +113,7 @@ export function TransactionFilterBar({
           onChange={(e) => onChange({ categoryId: e.target.value || undefined })}
           className={fieldClass}
         >
-          <option value="">All categories</option>
+          <option value="">{t.common.allCategories}</option>
           {visibleCategories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -120,7 +123,7 @@ export function TransactionFilterBar({
       </div>
       <div>
         <label htmlFor={`${id}-from`} className={labelClass}>
-          From
+          {text.from}
         </label>
         <input
           id={`${id}-from`}
@@ -133,7 +136,7 @@ export function TransactionFilterBar({
       </div>
       <div>
         <label htmlFor={`${id}-to`} className={labelClass}>
-          To
+          {text.to}
         </label>
         <input
           id={`${id}-to`}
@@ -145,7 +148,7 @@ export function TransactionFilterBar({
         />
       </div>
       <Button variant="ghost" onClick={onClear} disabled={!hasActiveFilters(value)}>
-        Clear filters
+        {text.clearFilters}
       </Button>
     </div>
   );

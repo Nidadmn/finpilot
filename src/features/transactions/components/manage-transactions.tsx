@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Modal } from "@/components/ui/modal";
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
-import { formatCalendarDate } from "@/lib/finance/format";
 import {
   useDeleteTransaction,
   useUpdateTransaction,
@@ -32,6 +32,8 @@ export function ManageTransactions({
   onClearFilters: () => void;
   onMessage: (message: string) => void;
 }) {
+  const { t, f } = useI18n();
+  const text = t.transactions;
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
   const categories = useCategories();
@@ -43,11 +45,9 @@ export function ManageTransactions({
     if (!target) return;
     setDeleting(null);
     remove.mutate(target.id, {
-      onSuccess: () => onMessage(`Deleted “${target.title}”.`),
+      onSuccess: () => onMessage(text.deleted(target.title)),
       onError: (error) =>
-        onMessage(
-          `Couldn't delete “${target.title}”: ${describeError(error)} It has been restored.`,
-        ),
+        onMessage(text.deleteFailed(target.title, describeError(error, t.errors))),
     });
   }
 
@@ -57,24 +57,26 @@ export function ManageTransactions({
         filters={filters}
         onFiltersChange={onFiltersChange}
         onClearFilters={onClearFilters}
-        renderActions={(t) => {
-          const name = `${t.title}, ${formatCalendarDate(t.date)}`;
+        renderActions={(row) => {
+          const name = `${row.title}, ${f.date(row.date)}`;
           return (
             <div className="flex justify-end gap-1">
               <Button
                 variant="ghost"
-                aria-label={`Edit ${name}`}
-                onClick={() => setEditing(t)}
+                size="sm"
+                aria-label={text.editLabel(name)}
+                onClick={() => setEditing(row)}
               >
-                Edit
+                {t.common.edit}
               </Button>
               <Button
                 variant="ghost"
-                aria-label={`Delete ${name}`}
-                className="text-red-700 dark:text-red-400"
-                onClick={() => setDeleting(t)}
+                size="sm"
+                aria-label={text.deleteLabel(name)}
+                className="text-danger! hover:bg-danger-soft"
+                onClick={() => setDeleting(row)}
               >
-                Delete
+                {t.common.delete}
               </Button>
             </div>
           );
@@ -83,14 +85,14 @@ export function ManageTransactions({
 
       <Modal
         open={editing !== null}
-        title="Edit transaction"
+        title={text.editTitle}
         onClose={() => setEditing(null)}
       >
         {editing && (
           <TransactionForm
             categories={categories.data ?? []}
             defaultValues={toFormInput(editing)}
-            submitLabel="Save changes"
+            submitLabel={t.common.saveChanges}
             onCancel={() => setEditing(null)}
             onSubmit={async (values) => {
               const saved = await update.mutateAsync({
@@ -98,7 +100,7 @@ export function ManageTransactions({
                 input: toCreateInput(values, editing.accountId),
               });
               setEditing(null);
-              onMessage(`Saved “${saved.title}”.`);
+              onMessage(text.saved(saved.title));
             }}
           />
         )}
@@ -106,13 +108,11 @@ export function ManageTransactions({
 
       <ConfirmDialog
         open={deleting !== null}
-        title="Delete transaction?"
+        title={text.deleteTitle}
         description={
-          deleting
-            ? `“${deleting.title}” from ${formatCalendarDate(deleting.date)} will be removed. This can't be undone.`
-            : ""
+          deleting ? text.deleteDescription(deleting.title, f.date(deleting.date)) : ""
         }
-        confirmLabel="Delete"
+        confirmLabel={t.common.delete}
         onConfirm={confirmDelete}
         onCancel={() => setDeleting(null)}
       />

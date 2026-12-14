@@ -1,16 +1,20 @@
 "use client";
 
+import { Download, Upload } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { formAlertClass, inputClass, labelClass } from "@/components/ui/field-styles";
 import { Modal } from "@/components/ui/modal";
 import {
   useCategories,
   useCategoriesById,
 } from "@/features/categories/hooks/use-categories";
+import { en } from "@/i18n/dictionaries/en";
+import { tr } from "@/i18n/dictionaries/tr";
+import { useI18n } from "@/i18n/i18n-provider";
 import { downloadText } from "@/lib/browser/download";
 import { describeError } from "@/lib/api/describe-error";
 import { toCalendarDate } from "@/lib/finance/calendar-date";
-import { formatCalendarDate, formatSignedMoney } from "@/lib/finance/format";
 import { useImportTransactions } from "../hooks/use-transaction-mutations";
 import { transactionService } from "../services/transaction.service";
 import { DEFAULT_ACCOUNT_ID } from "../utils/form-mapping";
@@ -31,6 +35,8 @@ export function TransactionCsvActions({
   filters: TransactionFilters;
   onMessage: (message: string) => void;
 }) {
+  const { t } = useI18n();
+  const text = t.transactions.csv;
   const categories = useCategories();
   const categoriesById = useCategoriesById();
   const categoryName = (id: string) => categoriesById.get(id)?.name ?? id;
@@ -53,13 +59,13 @@ export function TransactionCsvActions({
       // "Today" is read when the user acts, never during render.
       const stamp = toCalendarDate(new Date());
       downloadText(
-        `finpilot-transactions-${stamp}.csv`,
+        `${text.fileName}-${stamp}.csv`,
         transactionsToCsv(all, categoryName),
         "text/csv;charset=utf-8",
       );
-      onMessage(`Exported ${all.length} transaction${all.length === 1 ? "" : "s"}.`);
+      onMessage(text.exported(all.length));
     } catch (error) {
-      onMessage(`Couldn't export: ${describeError(error)}`);
+      onMessage(text.exportFailed(describeError(error, t.errors)));
     } finally {
       setExporting(false);
     }
@@ -71,14 +77,16 @@ export function TransactionCsvActions({
         onClick={() => void exportCsv()}
         disabled={exporting || !categories.isSuccess}
       >
-        {exporting ? "Exporting…" : "Export CSV"}
+        <Download aria-hidden />
+        {exporting ? text.exporting : text.export}
       </Button>
       <Button onClick={() => setImportOpen(true)} disabled={!categories.isSuccess}>
-        Import CSV
+        <Upload aria-hidden />
+        {text.import}
       </Button>
       <Modal
         open={importOpen}
-        title="Import transactions"
+        title={text.importTitle}
         onClose={() => setImportOpen(false)}
       >
         {importOpen && categories.data && (
@@ -87,12 +95,14 @@ export function TransactionCsvActions({
               readTransactionsCsv(text, {
                 categories: categories.data,
                 accountId: DEFAULT_ACCOUNT_ID,
+                // A file from either language imports in both.
+                aliases: (c) => [en.categories[c.id], tr.categories[c.id]],
               })
             }
             categoryName={categoryName}
             onDone={(count) => {
               setImportOpen(false);
-              onMessage(`Imported ${count} transaction${count === 1 ? "" : "s"}.`);
+              onMessage(text.imported(count));
             }}
             onCancel={() => setImportOpen(false)}
           />
@@ -113,6 +123,8 @@ function ImportForm({
   onDone: (count: number) => void;
   onCancel: () => void;
 }) {
+  const { t, f, tm } = useI18n();
+  const text = t.transactions.csv;
   const id = useId();
   const [result, setResult] = useState<CsvImport | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -129,7 +141,7 @@ function ImportForm({
       const { imported } = await importMany.mutateAsync(result.valid.map((r) => r.input));
       onDone(imported);
     } catch (error) {
-      setFailure(describeError(error));
+      setFailure(describeError(error, t.errors));
     }
   }
 
@@ -139,61 +151,55 @@ function ImportForm({
 
   return (
     <div className="space-y-4 text-sm">
-      <p className="text-zinc-600 dark:text-zinc-400">
-        Columns: Date, Type, Category, Title, Amount, Note. An exported file has the right
-        shape.
-      </p>
+      <p className="text-ink-2">{text.columns}</p>
       <div>
-        <label htmlFor={`${id}-file`} className="mb-1 block font-medium">
-          CSV file
+        <label htmlFor={`${id}-file`} className={labelClass}>
+          {text.file}
         </label>
         <input
           id={`${id}-file`}
           type="file"
           accept=".csv,text/csv"
           onChange={(e) => void choose(e.target.files?.[0])}
-          className="block w-full text-sm file:mr-3 file:rounded-lg file:border file:border-zinc-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium dark:file:border-zinc-700 dark:file:bg-zinc-900"
+          className={`${inputClass} h-auto py-1.5 file:mr-3 file:rounded-md file:border-0 file:bg-surface-3 file:px-3 file:py-1 file:text-sm file:font-medium file:text-ink`}
         />
       </div>
 
       {result && !result.ok && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">
-          {result.error}
+        <p role="alert" className={formAlertClass}>
+          {tm(result.error)}
         </p>
       )}
 
       {result?.ok && (
         <div className="space-y-3">
           <p role="status" className="font-medium">
-            {valid.length} ready to import
-            {badLines > 0 &&
-              `, ${badLines} row${badLines === 1 ? "" : "s"} with problems`}
-            .
+            {text.ready(valid.length, badLines)}
           </p>
 
           {errors.length > 0 && (
-            <div className="max-h-48 overflow-y-auto rounded-lg border border-red-200 dark:border-red-900">
+            <div className="max-h-48 overflow-y-auto rounded-lg border border-danger/30">
               <table className="w-full text-left text-xs">
-                <caption className="sr-only">Problems found in the file</caption>
-                <thead className="bg-red-50 text-red-900 dark:bg-red-950/40 dark:text-red-200">
+                <caption className="sr-only">{text.problems}</caption>
+                <thead className="bg-danger-soft text-danger-ink">
                   <tr>
                     <th scope="col" className="px-2 py-1 font-medium">
-                      Line
+                      {text.line}
                     </th>
                     <th scope="col" className="px-2 py-1 font-medium">
-                      Column
+                      {text.column}
                     </th>
                     <th scope="col" className="px-2 py-1 font-medium">
-                      Problem
+                      {text.problem}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {errors.map((e, i) => (
-                    <tr key={i} className="border-t border-red-100 dark:border-red-900">
+                    <tr key={i} className="border-t border-danger/20">
                       <td className="px-2 py-1 tabular-nums">{e.line}</td>
                       <td className="px-2 py-1">{e.column ?? "—"}</td>
-                      <td className="px-2 py-1">{e.message}</td>
+                      <td className="px-2 py-1">{tm(e.message)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -203,26 +209,21 @@ function ImportForm({
 
           {valid.length > 0 && (
             <table className="w-full text-left text-xs tabular-nums">
-              <caption className="mb-1 text-left text-zinc-500">
-                First {Math.min(valid.length, PREVIEW_ROWS)} of {valid.length}
+              <caption className="mb-1 text-left text-ink-3">
+                {text.preview(Math.min(valid.length, PREVIEW_ROWS), valid.length)}
               </caption>
               <tbody>
                 {valid.slice(0, PREVIEW_ROWS).map(({ line, input }) => (
-                  <tr
-                    key={line}
-                    className="border-t border-zinc-100 dark:border-zinc-800"
-                  >
-                    <td className="py-1 pr-2 whitespace-nowrap">
-                      {formatCalendarDate(input.date)}
-                    </td>
+                  <tr key={line} className="border-t border-line">
+                    <td className="py-1 pr-2 whitespace-nowrap">{f.date(input.date)}</td>
                     <th scope="row" className="py-1 pr-2 font-normal">
                       {input.title}
-                      <span className="block text-zinc-500">
+                      <span className="block text-ink-3">
                         {categoryName(input.categoryId)}
                       </span>
                     </th>
                     <td className="py-1 text-right whitespace-nowrap">
-                      {formatSignedMoney(input.amount, input.type)}
+                      {f.signedMoney(input.amount, input.type)}
                     </td>
                   </tr>
                 ))}
@@ -233,14 +234,14 @@ function ImportForm({
       )}
 
       {failure && (
-        <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-red-800">
+        <p role="alert" className={formAlertClass}>
           {failure}
         </p>
       )}
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {t.common.cancel}
         </Button>
         <Button
           variant="primary"
@@ -248,10 +249,8 @@ function ImportForm({
           onClick={() => void submit()}
         >
           {importMany.isPending
-            ? "Importing…"
-            : badLines > 0
-              ? `Import ${valid.length}, skip ${badLines}`
-              : `Import ${valid.length}`}
+            ? text.importing
+            : text.importButton(valid.length, badLines)}
         </Button>
       </div>
     </div>

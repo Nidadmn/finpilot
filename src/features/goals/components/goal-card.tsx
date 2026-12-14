@@ -1,36 +1,37 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/states";
 import { StatusBadge, statusColor } from "@/components/ui/status";
-import { formatCalendarDate, formatMoney } from "@/lib/finance/format";
+import { useI18n, type I18n } from "@/i18n/i18n-provider";
 import type { GoalWithProgress } from "../schemas/goal.schema";
-import { goalStatus } from "./goal-status";
-
-const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+import { goalTone } from "./goal-status";
 
 /** The one sentence that tells the user what to do next. */
-function nextStep(goal: GoalWithProgress): string {
+function nextStep(goal: GoalWithProgress, { t, f }: I18n): string {
   const p = goal.progress;
+  const text = t.goals.nextStep;
   switch (p.status) {
     case "completed":
-      return "Goal reached.";
+      return text.completed;
     case "overdue":
-      return `${formatMoney(p.remaining)} still to save.`;
+      return text.overdue(f.money(p.remaining));
     case "no-deadline":
-      return `${formatMoney(p.remaining)} to go. Add a target date to get a monthly plan.`;
+      return text.noDeadline(f.money(p.remaining));
     default:
-      return `Save ${formatMoney(p.requiredPerMonth ?? 0)} a month to finish on time.`;
+      return text.perMonth(f.money(p.requiredPerMonth ?? 0));
   }
 }
 
-function schedule(goal: GoalWithProgress): string | null {
+function schedule(goal: GoalWithProgress, { t, f }: I18n): string {
   const { targetDate, progress: p } = goal;
-  if (!targetDate) return "No deadline";
-  if (p.status === "overdue") return `Was due ${formatCalendarDate(targetDate)}`;
+  const text = t.goals.schedule;
+  if (!targetDate) return text.none;
+  if (p.status === "overdue") return text.wasDue(f.date(targetDate));
   if (p.status === "completed" || p.monthsLeft === null) {
-    return `Target date ${formatCalendarDate(targetDate)}`;
+    return text.target(f.date(targetDate));
   }
-  return `Due ${formatCalendarDate(targetDate)} · ${plural(p.monthsLeft, "month")} left`;
+  return text.due(f.date(targetDate), p.monthsLeft);
 }
 
 export function GoalCard({
@@ -40,49 +41,58 @@ export function GoalCard({
   goal: GoalWithProgress;
   actions: ReactNode;
 }) {
+  const i18n = useI18n();
+  const { t, f } = i18n;
   const p = goal.progress;
-  const status = goalStatus[p.status];
-  const color = status ? statusColor(status.tone) : "var(--series-1)";
-  const amounts = `${formatMoney(p.saved)} of ${formatMoney(p.target)}`;
-
+  const tone = goalTone[p.status];
+  const label = p.status === "no-deadline" ? null : t.goals.status[p.status];
+  const color = tone ? statusColor(tone) : "var(--series-1)";
+  const amounts = t.goals.amounts(f.money(p.saved), f.money(p.target));
   return (
     <li>
-      <Card className="viz-root flex h-full flex-col gap-3">
+      <Card className="viz-root flex h-full flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="font-semibold">{goal.name}</h3>
-            <p className="text-sm text-zinc-500">{schedule(goal)}</p>
+          <div className="min-w-0">
+            <h3 className="font-semibold tracking-tight text-ink">{goal.name}</h3>
+            <p className="mt-0.5 text-sm text-ink-3">{schedule(goal, i18n)}</p>
           </div>
-          {status && <StatusBadge tone={status.tone} label={status.label} />}
+          {tone && label && <StatusBadge tone={tone} label={label} />}
         </div>
-
-        <div
-          role="meter"
-          aria-label={`${goal.name} saved`}
-          aria-valuemin={0}
-          aria-valuemax={p.target}
-          aria-valuenow={Math.min(p.saved, p.target)}
-          aria-valuetext={`${amounts}, ${percent(p.ratio)}`}
-          className="h-2 overflow-hidden rounded-full"
-          style={{ backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)` }}
-        >
+        <div>
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <p className="text-xl font-semibold tracking-tight tabular-nums text-ink">
+              {f.money(p.saved)}
+            </p>
+            <p className="text-sm text-ink-3 tabular-nums">
+              {f.percent(p.ratio)} · {f.money(p.target)}
+            </p>
+          </div>
           <div
-            className="h-full rounded-full"
-            style={{ width: `${Math.min(p.ratio, 1) * 100}%`, backgroundColor: color }}
-          />
+            role="meter"
+            aria-label={t.goals.meterLabel(goal.name)}
+            aria-valuemin={0}
+            aria-valuemax={p.target}
+            aria-valuenow={Math.min(p.saved, p.target)}
+            aria-valuetext={`${amounts}, ${f.percent(p.ratio)}`}
+            className="h-2 overflow-hidden rounded-full"
+            style={{ backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)` }}
+          >
+            <div
+              className="h-full rounded-full"
+              style={{ width: `${Math.min(p.ratio, 1) * 100}%`, backgroundColor: color }}
+            />
+          </div>
+          <p className="sr-only">{amounts}</p>
         </div>
-
-        <p className="text-sm tabular-nums">
-          {amounts} <span className="text-zinc-500">({percent(p.ratio)})</span>
-        </p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{nextStep(goal)}</p>
+        <p className="text-sm text-ink-2">{nextStep(goal, i18n)}</p>
         {p.status === "behind" && p.expectedSaved !== null && (
-          <p className="text-xs text-zinc-500">
-            A steady pace would have {formatMoney(p.expectedSaved)} by now.
+          <p className="text-xs text-ink-3">
+            {t.goals.steadyPace(f.money(p.expectedSaved))}
           </p>
         )}
-
-        <div className="mt-auto flex flex-wrap gap-1 pt-2">{actions}</div>
+        <div className="mt-auto flex flex-wrap gap-1 border-t border-line pt-4">
+          {actions}
+        </div>
       </Card>
     </li>
   );

@@ -8,6 +8,7 @@ import {
   useCategories,
   useCategoriesById,
 } from "@/features/categories/hooks/use-categories";
+import { useI18n } from "@/i18n/i18n-provider";
 import { describeError } from "@/lib/api/describe-error";
 import { useTransactions } from "../hooks/use-transactions";
 import type { Transaction } from "../schemas/transaction.schema";
@@ -34,31 +35,32 @@ export function TransactionsView({
   onClearFilters: () => void;
   renderActions?: (transaction: Transaction) => ReactNode;
 }) {
+  const { t } = useI18n();
   const transactions = useTransactions(filters);
   const categories = useCategories();
   const categoriesById = useCategoriesById();
 
   let content: ReactNode;
   if (transactions.isPending) {
-    content = <TableSkeleton label="Loading transactions" />;
+    content = <TableSkeleton label={t.transactions.loading} />;
   } else if (transactions.isError) {
     content = (
       <ErrorState
-        message={describeError(transactions.error)}
+        message={describeError(transactions.error, t.errors)}
         onRetry={() => void transactions.refetch()}
       />
     );
   } else if (transactions.data.data.length === 0) {
     content = hasActiveFilters(filters) ? (
       <EmptyState
-        title="No transactions match these filters"
-        description="Try a wider date range or a different category."
-        action={<Button onClick={onClearFilters}>Clear filters</Button>}
+        title={t.transactions.emptyFilteredTitle}
+        description={t.transactions.emptyFilteredDescription}
+        action={<Button onClick={onClearFilters}>{t.transactions.clearFilters}</Button>}
       />
     ) : (
       <EmptyState
-        title="No transactions yet"
-        description="Transactions you add will appear here."
+        title={t.transactions.emptyTitle}
+        description={t.transactions.emptyDescription}
       />
     );
   } else {

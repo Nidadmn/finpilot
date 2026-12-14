@@ -23,7 +23,7 @@ describe("ForecastView", () => {
     renderWithClient(<ForecastView />);
     await screen.findByText("In 90 days (base)");
 
-    expect(tile("Today")).toHaveTextContent("₺85.200,50");
+    expect(tile("Today")).toHaveTextContent("₺85,200.50");
     expect(tile("Lowest point (conservative)")).toHaveTextContent("Stays above zero");
     expect(
       screen
@@ -37,7 +37,7 @@ describe("ForecastView", () => {
     await screen.findByText("How this is worked out");
 
     expect(
-      screen.getByText(/average of the last 45 days: about ₺228,88 spent and ₺100,00/),
+      screen.getByText(/average of the last 45 days: about ₺228.88 spent and ₺100.00/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -56,9 +56,9 @@ describe("ForecastView", () => {
     const [first, second] = knownPayments();
     expect(first).toContain("15 Nov 2026");
     expect(first).toContain("Metro card top-up(overdue, assumed paid now)");
-    expect(first).toContain("−₺250,00");
+    expect(first).toContain("−₺250.00");
     expect(second).toContain("16 Nov 2026");
-    expect(knownPayments().some((r) => r?.includes("Monthly Salary+₺35.000,00"))).toBe(
+    expect(knownPayments().some((r) => r?.includes("Monthly Salary+₺35,000.00"))).toBe(
       true,
     );
   });

@@ -1,3 +1,7 @@
+"use client";
+
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useI18n } from "@/i18n/i18n-provider";
 import { Button } from "./button";
 
 export function Pagination({
@@ -11,23 +15,31 @@ export function Pagination({
   total: number;
   onPageChange: (page: number) => void;
 }) {
+  const { t } = useI18n();
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
 
   return (
-    <nav aria-label="Pagination" className="flex items-center justify-between gap-4 pt-4">
-      <p className="text-sm text-zinc-500">
-        Showing <span className="font-medium tabular-nums">{from}</span>–
-        <span className="font-medium tabular-nums">{to}</span> of{" "}
-        <span className="font-medium tabular-nums">{total}</span>
+    <nav
+      aria-label={t.common.pagination}
+      className="flex flex-wrap items-center justify-between gap-4 pt-4"
+    >
+      <p className="text-sm text-ink-3 tabular-nums">
+        {t.common.showing(from, to, total)}
       </p>
       <div className="flex gap-2">
-        <Button disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-          Previous
+        <Button size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+          <ChevronLeft aria-hidden />
+          {t.common.previous}
         </Button>
-        <Button disabled={page >= lastPage} onClick={() => onPageChange(page + 1)}>
-          Next
+        <Button
+          size="sm"
+          disabled={page >= lastPage}
+          onClick={() => onPageChange(page + 1)}
+        >
+          {t.common.next}
+          <ChevronRight aria-hidden />
         </Button>
       </div>
     </nav>

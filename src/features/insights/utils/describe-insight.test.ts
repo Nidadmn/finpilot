@@ -24,7 +24,7 @@ describe("describeInsight", () => {
       }),
     ).toEqual({
       title: "Groceries budget is 89% used",
-      detail: "₺319,75 left of ₺3.000,00.",
+      detail: "₺319.75 left of ₺3,000.00.",
       link: { label: "Budgets", href: "/budgets?month=2026-11" },
     });
   });
@@ -59,7 +59,7 @@ describe("describeInsight", () => {
     ).toEqual({
       title: "Groceries spending is up 50%",
       detail:
-        "₺1.500,00 this month against an average of ₺1.000,00 over the previous 2 months.",
+        "₺1,500.00 this month against an average of ₺1,000.00 over the previous 2 months.",
       link: {
         label: "Transactions",
         href: "/transactions?type=EXPENSE&categoryId=food&startDate=2026-11-01&endDate=2026-11-30",
@@ -76,7 +76,7 @@ describe("describeInsight", () => {
         rate: -0.5,
         net: -50000,
       }).detail,
-    ).toBe("You spent ₺500,00 more than you earned.");
+    ).toBe("You spent ₺500.00 more than you earned.");
   });
 
   it("says today and in N days for upcoming payments", () => {

@@ -1,107 +1,132 @@
+import { createI18n, type I18n } from "@/i18n/i18n";
 import { monthRange } from "@/lib/finance/calendar-date";
-import { formatCalendarDate, formatMoney } from "@/lib/finance/format";
 import type { Insight } from "../schemas/insight.schema";
 
 export type InsightText = {
   title: string;
   detail: string;
-  /** Where to act on it. */
+  /** Where to act on it, as an app path without the language prefix. */
   link?: { label: string; href: string };
 };
 
-const pct = (ratio: number) => `${Math.round(Math.abs(ratio) * 100)}%`;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const english = createI18n("en");
 
 /** Words for a finding. Kept apart from the rules, which only produce numbers. */
 export function describeInsight(
   insight: Insight,
-  context: { month: string; categoryName: (id: string) => string },
+  context: { month: string; categoryName: (id: string) => string; i18n?: I18n },
 ): InsightText {
   const { month, categoryName } = context;
-  const budgets = { label: "Budgets", href: `/budgets?month=${month}` };
+  const { t, f } = context.i18n ?? english;
+  const text = t.insights;
+  const pct = (ratio: number) => f.percent(Math.abs(ratio));
+  const budgets = { label: text.links.budgets, href: `/budgets?month=${month}` };
 
   switch (insight.rule) {
     case "budget-over":
       return {
-        title: `${categoryName(insight.categoryId)} is over budget`,
-        detail: `${formatMoney(insight.spent)} spent of ${formatMoney(insight.limit)}, ${formatMoney(insight.over)} over.`,
+        title: text.budgetOver.title(categoryName(insight.categoryId)),
+        detail: text.budgetOver.detail(
+          f.money(insight.spent),
+          f.money(insight.limit),
+          f.money(insight.over),
+        ),
         link: budgets,
       };
     case "budget-limit":
       return insight.remaining === 0
         ? {
-            title: `${categoryName(insight.categoryId)} budget is used up`,
-            detail: `All ${formatMoney(insight.limit)} spent. Anything more goes over.`,
+            title: text.budgetUsedUp.title(categoryName(insight.categoryId)),
+            detail: text.budgetUsedUp.detail(f.money(insight.limit)),
             link: budgets,
           }
         : {
-            title: `${categoryName(insight.categoryId)} budget is ${pct(insight.ratio)} used`,
-            detail: `${formatMoney(insight.remaining)} left of ${formatMoney(insight.limit)}.`,
+            title: text.budgetLimit.title(
+              categoryName(insight.categoryId),
+              pct(insight.ratio),
+            ),
+            detail: text.budgetLimit.detail(
+              f.money(insight.remaining),
+              f.money(insight.limit),
+            ),
             link: budgets,
           };
     case "spending-spike": {
       const { start, end } = monthRange(month);
       return {
-        title: `${categoryName(insight.categoryId)} spending is up ${pct(insight.change)}`,
-        detail: `${formatMoney(insight.amount)} this month against an average of ${formatMoney(insight.average)} over the previous ${plural(insight.months, "month")}.`,
+        title: text.spendingSpike.title(
+          categoryName(insight.categoryId),
+          pct(insight.change),
+        ),
+        detail: text.spendingSpike.detail(
+          f.money(insight.amount),
+          f.money(insight.average),
+          insight.months,
+        ),
         link: {
-          label: "Transactions",
+          label: text.links.transactions,
           href: `/transactions?type=EXPENSE&categoryId=${insight.categoryId}&startDate=${start}&endDate=${end}`,
         },
       };
     }
     case "spending-up":
       return {
-        title: `Spending is up ${pct(insight.change)} on last month`,
-        detail: `${formatMoney(insight.expense)} against ${formatMoney(insight.previous)}.`,
+        title: text.spendingUp(pct(insight.change)),
+        detail: text.against(f.money(insight.expense), f.money(insight.previous)),
       };
     case "spending-down":
       return {
-        title: `Spending is down ${pct(insight.change)} on last month`,
-        detail: `${formatMoney(insight.expense)} against ${formatMoney(insight.previous)}.`,
+        title: text.spendingDown(pct(insight.change)),
+        detail: text.against(f.money(insight.expense), f.money(insight.previous)),
       };
     case "savings-low":
       return {
-        title: `You kept ${pct(insight.rate)} of your income`,
-        detail:
-          insight.net < 0
-            ? `You spent ${formatMoney(-insight.net)} more than you earned.`
-            : `Keeping at least 10% builds a cushion over time.`,
+        title: text.kept(pct(insight.rate)),
+        detail: insight.net < 0 ? text.overspent(f.money(-insight.net)) : text.cushion,
       };
     case "savings-healthy":
       return {
-        title: `You kept ${pct(insight.rate)} of your income`,
-        detail: `${formatMoney(insight.net)} more came in than went out.`,
+        title: text.kept(pct(insight.rate)),
+        detail: text.surplus(f.money(insight.net)),
       };
     case "goal-behind":
       return {
-        title: `${insight.name} is behind schedule`,
-        detail: `${formatMoney(insight.shortfall)} short of a steady pace. Save ${formatMoney(insight.requiredPerMonth)} a month to finish on time.`,
-        link: { label: "Goals", href: "/goals" },
+        title: text.goalBehind.title(insight.name),
+        detail: text.goalBehind.detail(
+          f.money(insight.shortfall),
+          f.money(insight.requiredPerMonth),
+        ),
+        link: { label: text.links.goals, href: "/goals" },
       };
     case "goal-overdue":
       return {
-        title: `${insight.name} is past its target date`,
-        detail: `${formatMoney(insight.remaining)} still to save. Set a new date to get a plan.`,
-        link: { label: "Goals", href: "/goals" },
+        title: text.goalOverdue.title(insight.name),
+        detail: text.goalOverdue.detail(f.money(insight.remaining)),
+        link: { label: text.links.goals, href: "/goals" },
       };
     case "payment-overdue":
       return {
-        title: `${insight.title} is overdue`,
-        detail: `${formatMoney(insight.amount)} was due ${formatCalendarDate(insight.dueDate)}.`,
-        link: { label: "Recurring", href: "/recurring" },
+        title: text.paymentOverdue.title(insight.title),
+        detail: text.paymentOverdue.detail(
+          f.money(insight.amount),
+          f.date(insight.dueDate),
+        ),
+        link: { label: text.links.recurring, href: "/recurring" },
       };
     case "payment-due-soon":
       return {
-        title: `${insight.title} is due ${insight.days === 0 ? "today" : `in ${plural(insight.days, "day")}`}`,
-        detail: `${formatMoney(insight.amount)} on ${formatCalendarDate(insight.dueDate)}.`,
-        link: { label: "Recurring", href: "/recurring" },
+        title: text.paymentDueSoon.title(insight.title, insight.days),
+        detail: text.paymentDueSoon.detail(
+          f.money(insight.amount),
+          f.date(insight.dueDate),
+        ),
+        link: { label: text.links.recurring, href: "/recurring" },
       };
     case "no-activity":
       return {
-        title: "No transactions this month",
-        detail: "Insights appear once there is something to look at.",
-        link: { label: "Transactions", href: "/transactions" },
+        title: text.noActivity.title,
+        detail: text.noActivity.detail,
+        link: { label: text.links.transactions, href: "/transactions" },
       };
   }
 }

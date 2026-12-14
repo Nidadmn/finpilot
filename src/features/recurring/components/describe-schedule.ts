@@ -1,13 +1,11 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { Frequency } from "../schemas/recurring.schema";
 
-const unit: Record<Frequency, [string, string]> = {
-  WEEKLY: ["Weekly", "weeks"],
-  MONTHLY: ["Monthly", "months"],
-  YEARLY: ["Yearly", "years"],
-};
-
-/** "Monthly", "Every 2 weeks". */
-export function describeSchedule(frequency: Frequency, interval: number): string {
-  const [single, plural] = unit[frequency];
-  return interval === 1 ? single : `Every ${interval} ${plural}`;
+/** "Monthly", "Every 2 weeks" (or the Turkish equivalent). */
+export function describeSchedule(
+  frequency: Frequency,
+  interval: number,
+  text: Dictionary["recurring"]["schedule"],
+): string {
+  return interval === 1 ? text[frequency] : text.every(interval, frequency);
 }
