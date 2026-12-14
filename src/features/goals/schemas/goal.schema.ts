@@ -3,6 +3,7 @@ import {
   calendarDateSchema,
   moneyInputSchema,
   moneyMinorSchema,
+  optionalDateInputSchema,
 } from "@/schemas/primitives";
 
 export const contributionSchema = z.object({
@@ -31,15 +32,10 @@ export const goalInputSchema = goalSchema.pick({
 
 export const contributionInputSchema = contributionSchema.omit({ id: true });
 
-/** An empty date field means "no deadline". */
-const optionalDateInput = z
-  .literal("")
-  .transform(() => undefined)
-  .or(calendarDateSchema);
-
 export const goalFormSchema = goalInputSchema.extend({
   targetAmount: moneyInputSchema,
-  targetDate: optionalDateInput,
+  /** An empty date field means "no deadline". */
+  targetDate: optionalDateInputSchema,
 });
 
 export const contributionFormSchema = contributionInputSchema.extend({

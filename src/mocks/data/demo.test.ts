@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { toMonthKey } from "@/lib/finance/calendar-date";
-import { anchorToMonth, shiftGoal } from "./demo";
-import { seedGoals, seedTransactions } from "./seed";
+import { anchorToMonth, shiftGoal, shiftRecurring } from "./demo";
+import { seedGoals, seedRecurring, seedTransactions } from "./seed";
 
 describe("anchorToMonth", () => {
   it("makes the latest month the target month and keeps the month gaps", () => {
@@ -40,5 +40,18 @@ describe("shiftGoal", () => {
   it("keeps a goal without a deadline without one", () => {
     const gift = seedGoals.find((g) => g.id === "goal_gift")!;
     expect(shiftGoal(gift, 3).targetDate).toBeUndefined();
+  });
+});
+
+describe("shiftRecurring", () => {
+  it("moves start, end and paid-through dates, keeping a month-end anchor", () => {
+    const course = seedRecurring.find((r) => r.id === "rec_course")!;
+    expect(shiftRecurring(course, 2)).toMatchObject({
+      startDate: "2026-08-15",
+      endDate: "2026-11-15",
+      paidThrough: "2026-11-15",
+    });
+    const streaming = seedRecurring.find((r) => r.id === "rec_streaming")!;
+    expect(shiftRecurring(streaming, 1).startDate).toBe("2026-02-28");
   });
 });

@@ -1,14 +1,16 @@
 import { budgetSchema } from "@/features/budgets/schemas/budget.schema";
 import { goalSchema } from "@/features/goals/schemas/goal.schema";
+import { recurringSchema } from "@/features/recurring/schemas/recurring.schema";
 import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
 import { toCalendarDate, toMonthKey } from "@/lib/finance/calendar-date";
 import { createCollection } from "./collection";
-import { anchorToMonth, monthShiftTo, shiftGoal } from "./data/demo";
+import { anchorToMonth, monthShiftTo, shiftGoal, shiftRecurring } from "./data/demo";
 import {
   seedAccounts,
   seedBudgets,
   seedCategories,
   seedGoals,
+  seedRecurring,
   seedTransactions,
 } from "./data/seed";
 
@@ -34,6 +36,10 @@ const collections = {
   goals: createCollection("finpilot:goals:v1", goalSchema, () => {
     const shift = demoShift();
     return seedGoals.map((g) => shiftGoal(g, shift));
+  }),
+  recurring: createCollection("finpilot:recurring:v1", recurringSchema, () => {
+    const shift = demoShift();
+    return seedRecurring.map((r) => shiftRecurring(r, shift));
   }),
 };
 

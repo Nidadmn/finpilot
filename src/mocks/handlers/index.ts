@@ -2,6 +2,7 @@ import { budgetHandlers } from "./budgets";
 import { categoryHandlers } from "./categories";
 import { dashboardHandlers } from "./dashboard";
 import { goalHandlers } from "./goals";
+import { recurringHandlers } from "./recurring";
 import { transactionHandlers } from "./transactions";
 
 export const handlers = [
@@ -9,5 +10,6 @@ export const handlers = [
   ...categoryHandlers,
   ...dashboardHandlers,
   ...goalHandlers,
+  ...recurringHandlers,
   ...transactionHandlers,
 ];

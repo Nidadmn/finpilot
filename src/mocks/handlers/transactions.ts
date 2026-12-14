@@ -39,11 +39,18 @@ export const transactionHandlers = [
   }),
 
   http.put<{ id: string }>("*/api/transactions/:id", async ({ request, params }) => {
-    if (!db.transactions.find(params.id)) return missing();
+    const existing = db.transactions.find(params.id);
+    if (!existing) return missing();
     const result = await validate(request);
     if ("error" in result) return result.error;
+    // Editing amount or date keeps the link to the recurring payment it came from.
+    const { recurringId } = existing;
     return HttpResponse.json(
-      db.transactions.replace(params.id, { id: params.id, ...result.input }),
+      db.transactions.replace(params.id, {
+        id: params.id,
+        ...result.input,
+        ...(recurringId && { recurringId }),
+      }),
     );
   }),
 

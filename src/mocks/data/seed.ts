@@ -2,6 +2,7 @@ import { accountSchema } from "@/features/accounts/schemas/account.schema";
 import { budgetSchema } from "@/features/budgets/schemas/budget.schema";
 import { categorySchema } from "@/features/categories/schemas/category.schema";
 import { goalSchema } from "@/features/goals/schemas/goal.schema";
+import { recurringSchema } from "@/features/recurring/schemas/recurring.schema";
 import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
 
 /**
@@ -35,6 +36,7 @@ const t = (
   categoryId: string,
   title: string,
   amount: number,
+  recurringId?: string,
 ) => ({
   id,
   accountId: "acc_main",
@@ -44,21 +46,38 @@ const t = (
   categoryId,
   title,
   amount,
+  ...(recurringId && { recurringId }),
 });
 
 export const seedTransactions = transactionSchema
   .array()
   .parse([
-    t("txn_001", "2026-10-01", "INCOME", "salary", "Monthly Salary", 3500000),
-    t("txn_002", "2026-10-03", "EXPENSE", "rent", "October Rent", 1200000),
+    t(
+      "txn_001",
+      "2026-10-01",
+      "INCOME",
+      "salary",
+      "Monthly Salary",
+      3500000,
+      "rec_salary",
+    ),
+    t("txn_002", "2026-10-03", "EXPENSE", "rent", "October Rent", 1200000, "rec_rent"),
     t("txn_003", "2026-10-05", "EXPENSE", "food", "Grocery Shopping", 185050),
     t("txn_004", "2026-10-08", "EXPENSE", "transport", "Metro Card Top-up", 45000),
     t("txn_005", "2026-10-14", "EXPENSE", "restaurants", "Dinner with Friends", 62000),
     t("txn_006", "2026-10-20", "EXPENSE", "entertainment", "Cinema", 29900),
     t("txn_007", "2026-10-27", "EXPENSE", "food", "Grocery Shopping", 210075),
     t("txn_008", "2026-10-31", "INCOME", "freelance", "Freelance Project", 450000),
-    t("txn_009", "2026-11-01", "INCOME", "salary", "Monthly Salary", 3500000),
-    t("txn_010", "2026-11-02", "EXPENSE", "rent", "November Rent", 1200000),
+    t(
+      "txn_009",
+      "2026-11-01",
+      "INCOME",
+      "salary",
+      "Monthly Salary",
+      3500000,
+      "rec_salary",
+    ),
+    t("txn_010", "2026-11-02", "EXPENSE", "rent", "November Rent", 1200000, "rec_rent"),
     t("txn_011", "2026-11-04", "EXPENSE", "food", "Grocery Shopping", 125000),
     t("txn_012", "2026-11-09", "EXPENSE", "restaurants", "Weekend Brunch", 98000),
     t("txn_013", "2026-11-10", "EXPENSE", "transport", "Metro Card Top-up", 52000),
@@ -126,5 +145,79 @@ export const seedGoals = goalSchema.array().parse([
     targetAmount: 300000,
     createdOn: "2026-10-01",
     contributions: [{ id: "con_gift_1", amount: 100000, date: "2026-10-01" }],
+  },
+]);
+
+/**
+ * Judged on 2026-11-14: hosting is due soon, the metro top-up is overdue,
+ * the course has ended. Salary and rent are linked to their transactions.
+ */
+export const seedRecurring = recurringSchema.array().parse([
+  {
+    id: "rec_salary",
+    title: "Monthly Salary",
+    type: "INCOME",
+    categoryId: "salary",
+    amount: 3500000,
+    frequency: "MONTHLY",
+    interval: 1,
+    startDate: "2026-01-01",
+    paidThrough: "2026-11-01",
+  },
+  {
+    id: "rec_rent",
+    title: "Rent",
+    type: "EXPENSE",
+    categoryId: "rent",
+    amount: 1200000,
+    frequency: "MONTHLY",
+    interval: 1,
+    startDate: "2026-01-02",
+    paidThrough: "2026-11-02",
+  },
+  {
+    id: "rec_streaming",
+    title: "Streaming subscription",
+    type: "EXPENSE",
+    categoryId: "entertainment",
+    amount: 19999,
+    frequency: "MONTHLY",
+    interval: 1,
+    startDate: "2026-01-31",
+    paidThrough: "2026-10-31",
+  },
+  {
+    id: "rec_metro",
+    title: "Metro card top-up",
+    type: "EXPENSE",
+    categoryId: "transport",
+    amount: 25000,
+    frequency: "WEEKLY",
+    interval: 2,
+    startDate: "2026-09-07",
+    paidThrough: "2026-10-19",
+  },
+  {
+    id: "rec_hosting",
+    title: "Website hosting",
+    type: "EXPENSE",
+    categoryId: "entertainment",
+    amount: 120000,
+    frequency: "YEARLY",
+    interval: 1,
+    startDate: "2025-11-20",
+    paidThrough: "2025-11-20",
+  },
+  {
+    id: "rec_course",
+    title: "Online course",
+    type: "EXPENSE",
+    categoryId: "entertainment",
+    amount: 50000,
+    frequency: "MONTHLY",
+    interval: 1,
+    startDate: "2026-06-15",
+    endDate: "2026-09-15",
+    paidThrough: "2026-09-15",
   },
 ]);

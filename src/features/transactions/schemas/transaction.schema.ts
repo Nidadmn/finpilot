@@ -17,10 +17,21 @@ export const transactionSchema = z.object({
   currency: z.literal("TRY"),
   type: transactionTypeSchema,
   date: calendarDateSchema,
+  /**
+   * Set when the transaction was recorded from a recurring payment. Forecasts
+   * use it to avoid counting the same salary or rent twice.
+   */
+  recurringId: z.string().min(1).optional(),
 });
 
-/** What the API accepts when creating a transaction (the server assigns the id). */
-export const createTransactionSchema = transactionSchema.omit({ id: true });
+/**
+ * What the API accepts when creating a transaction. The server assigns the
+ * id; only recording a recurring payment links one to its schedule.
+ */
+export const createTransactionSchema = transactionSchema.omit({
+  id: true,
+  recurringId: true,
+});
 
 /** What the form collects. The app supplies accountId and currency itself. */
 export const transactionFormSchema = createTransactionSchema

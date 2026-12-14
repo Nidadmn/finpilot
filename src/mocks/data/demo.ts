@@ -5,6 +5,7 @@ import {
   type CalendarDate,
 } from "@/lib/finance/calendar-date";
 import type { Goal } from "@/features/goals/schemas/goal.schema";
+import type { Recurring } from "@/features/recurring/schemas/recurring.schema";
 import type { Transaction } from "@/features/transactions/schemas/transaction.schema";
 
 /** Months to move the demo so its latest transaction falls in targetMonth. */
@@ -41,5 +42,16 @@ export function shiftGoal(goal: Goal, months: number): Goal {
     createdOn: move(goal.createdOn),
     targetDate: goal.targetDate && move(goal.targetDate),
     contributions: goal.contributions.map((c) => ({ ...c, date: move(c.date) })),
+  };
+}
+
+/** Moves a recurring payment's dates by the same number of months. */
+export function shiftRecurring(rule: Recurring, months: number): Recurring {
+  const move = (date: CalendarDate) => addMonths(date, months);
+  return {
+    ...rule,
+    startDate: move(rule.startDate),
+    endDate: rule.endDate && move(rule.endDate),
+    paidThrough: rule.paidThrough && move(rule.paidThrough),
   };
 }
