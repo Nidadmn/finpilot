@@ -1,21 +1,21 @@
-import { budgetHandlers } from "./budgets";
-import { categoryHandlers } from "./categories";
-import { dashboardHandlers } from "./dashboard";
-import { forecastHandlers } from "./forecast";
-import { goalHandlers } from "./goals";
-import { healthHandlers } from "./health";
-import { insightHandlers } from "./insights";
-import { recurringHandlers } from "./recurring";
-import { transactionHandlers } from "./transactions";
+import { http } from "msw/http";
+import { routes } from "@/server/api/routes";
+import { demoStore } from "../demo-store";
 
-export const handlers = [
-  ...budgetHandlers,
-  ...categoryHandlers,
-  ...dashboardHandlers,
-  ...forecastHandlers,
-  ...goalHandlers,
-  ...healthHandlers,
-  ...insightHandlers,
-  ...recurringHandlers,
-  ...transactionHandlers,
-];
+const methods = { GET: http.get, POST: http.post, PUT: http.put, DELETE: http.delete };
+
+/**
+ * The demo serves the very same routes as the server, backed by the
+ * browser's storage instead of Postgres.
+ */
+export const handlers = routes.map((route) =>
+  methods[route.method](`*${route.path}`, ({ request, params }) =>
+    route.handle({
+      request,
+      params: Object.fromEntries(
+        Object.entries(params).map(([key, value]) => [key, String(value)]),
+      ),
+      store: demoStore,
+    }),
+  ),
+);
