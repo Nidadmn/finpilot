@@ -6,36 +6,38 @@ import { transactionService } from "../services/transaction.service";
 import { removeFromPage } from "../utils/remove-from-page";
 
 /**
- * After a successful write, every transaction query (lists and the dashboard
- * summary) is refetched. Returning the promise keeps the mutation pending
- * until fresh data has arrived, so a dialog closes onto an up-to-date list.
+ * Every write declares that it changes transactions. The query client then
+ * refetches every query that depends on them (lists, the dashboard summary,
+ * budget usage, forecasts) before the mutation resolves, so a dialog closes
+ * onto up-to-date screens.
  */
+const meta = { affects: ["transactions"] } as const;
+
 export function useCreateTransaction() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateTransactionInput) => transactionService.create(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+    meta,
   });
 }
 
 export function useUpdateTransaction() {
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: CreateTransactionInput }) =>
       transactionService.update(id, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+    meta,
   });
 }
 
 /**
  * Optimistic delete: the row disappears at once. If the server refuses, every
- * list is put back exactly as it was. Either way, refetch afterwards so the
- * screen ends up matching the server.
+ * list is put back exactly as it was; the refetch afterwards (from meta) makes
+ * the screen match the server either way.
  */
 export function useDeleteTransaction() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => transactionService.remove(id),
+    meta,
     onMutate: async (id) => {
       // Stop in-flight list fetches from overwriting the optimistic state.
       await queryClient.cancelQueries({ queryKey: transactionKeys.lists() });
@@ -53,6 +55,5 @@ export function useDeleteTransaction() {
         queryClient.setQueryData(key, data);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
   });
 }
