@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseCalendarDate } from "./calendar-date";
 import {
+  formatAxisMoney,
   formatCalendarDate,
+  formatDayMonth,
   formatMoney,
   formatMoneyInput,
   formatMonthKey,
@@ -53,5 +55,20 @@ describe("formatMonthKey / formatShortMonth", () => {
   it("names the month", () => {
     expect(formatMonthKey("2026-11")).toBe("November 2026");
     expect(formatShortMonth("2026-02")).toBe("Feb");
+  });
+});
+
+describe("formatDayMonth / formatAxisMoney", () => {
+  it("formats a short day and month in UTC", () => {
+    expect(formatDayMonth(parseCalendarDate("2026-11-05"))).toBe("5 Nov");
+  });
+
+  it.each([
+    [0, "₺0"],
+    [4250000, "₺42.5k"],
+    [-150000, "-₺1.5k"],
+    [123456789, "₺1.2m"], // en-GB writes millions as "m"
+  ])("formats %i kuruş as %s", (minor, text) => {
+    expect(formatAxisMoney(minor)).toBe(text);
   });
 });

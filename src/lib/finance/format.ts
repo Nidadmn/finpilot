@@ -65,3 +65,26 @@ export function formatShortMonth(monthKey: string): string {
   const [year, month] = monthKey.split("-").map(Number);
   return shortMonthFormatter.format(utcMillis(year ?? 0, month ?? 1));
 }
+
+const dayMonthFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/** "2026-11-12" -> "12 Nov", for axis ticks where the year is implied. */
+export function formatDayMonth(date: CalendarDate): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return dayMonthFormatter.format(utcMillis(year ?? 0, month ?? 1, day ?? 1));
+}
+
+const compactNumber = new Intl.NumberFormat("en-GB", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** 4250000 kuruş -> "₺42.5k", for chart axes. Negative values keep their sign. */
+export function formatAxisMoney(minor: Money): string {
+  const sign = minor < 0 ? "-" : "";
+  return `${sign}₺${compactNumber.format(Math.abs(minor) / 100)}`;
+}

@@ -18,7 +18,7 @@ export function scheduleOf(rule: Recurring): Schedule {
 }
 
 /** The first day an unpaid occurrence can fall on. */
-function unpaidFrom(rule: Recurring): CalendarDate {
+export function unpaidFrom(rule: Recurring): CalendarDate {
   return rule.paidThrough ? addDays(rule.paidThrough, 1) : rule.startDate;
 }
 

@@ -9,14 +9,13 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
-import { formatMoney, formatMonthKey, formatShortMonth } from "@/lib/finance/format";
+import {
+  formatAxisMoney,
+  formatMoney,
+  formatMonthKey,
+  formatShortMonth,
+} from "@/lib/finance/format";
 import type { MonthTotals } from "@/lib/finance/summary";
-
-const compact = new Intl.NumberFormat("en-GB", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-const axisMoney = (minor: number) => `₺${compact.format(minor / 100)}`;
 
 const SERIES = [
   { key: "income", label: "Income", color: "var(--series-1)" },
@@ -91,7 +90,7 @@ export function IncomeExpenseChart({ trend }: { trend: readonly MonthTotals[] })
             tick={{ fill: "var(--viz-axis)", fontSize: 12 }}
           />
           <YAxis
-            tickFormatter={axisMoney}
+            tickFormatter={formatAxisMoney}
             tickLine={false}
             axisLine={false}
             width={56}
