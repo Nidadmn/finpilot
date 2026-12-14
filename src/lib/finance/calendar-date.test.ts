@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  addMonths,
+  addMonthsToKey,
   CalendarDateError,
   isWithinRange,
   monthRange,
+  monthsBetween,
   parseCalendarDate,
   toCalendarDate,
   toMonthKey,
@@ -67,5 +70,36 @@ describe("toCalendarDate", () => {
   it("uses the local calendar day, including just before midnight", () => {
     expect(toCalendarDate(new Date(2026, 9, 31, 23, 59))).toBe("2026-10-31");
     expect(toCalendarDate(new Date(2026, 10, 1, 0, 0))).toBe("2026-11-01");
+  });
+});
+
+describe("addMonthsToKey / monthsBetween", () => {
+  it.each([
+    ["2026-11", 1, "2026-12"],
+    ["2026-11", 2, "2027-01"],
+    ["2026-01", -1, "2025-12"],
+    ["2026-03", -14, "2025-01"],
+    ["2026-05", 0, "2026-05"],
+  ])("%s + %i = %s", (key, count, expected) => {
+    expect(addMonthsToKey(key, count)).toBe(expected);
+    expect(monthsBetween(key, expected)).toBe(count);
+  });
+
+  it("rejects a bad month key", () => {
+    expect(() => addMonthsToKey("2026-13", 1)).toThrow(CalendarDateError);
+  });
+});
+
+describe("addMonths", () => {
+  const d = parseCalendarDate;
+  it.each([
+    ["2026-01-31", 1, "2026-02-28"],
+    ["2028-01-31", 1, "2028-02-29"],
+    ["2026-10-31", 1, "2026-11-30"],
+    ["2026-03-31", -1, "2026-02-28"],
+    ["2026-11-15", 2, "2027-01-15"],
+    ["2026-12-31", 12, "2027-12-31"],
+  ])("%s + %i month(s) = %s", (date, count, expected) => {
+    expect(addMonths(d(date), count)).toBe(expected);
   });
 });

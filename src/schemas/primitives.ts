@@ -33,3 +33,8 @@ export const moneyInputSchema = z
   })
   .transform((value) => parseMoney(value))
   .refine((minor) => minor > 0, { message: "Amount must be greater than zero" });
+
+/** "YYYY-MM", e.g. "2026-11". */
+export const monthKeySchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, { message: "Enter a month like 2026-11" });

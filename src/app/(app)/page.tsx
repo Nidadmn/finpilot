@@ -1,20 +1,15 @@
-import Link from "next/link";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Card } from "@/components/ui/states";
+import { TableSkeleton } from "@/components/ui/states";
+import { DashboardPageClient } from "./dashboard-page-client";
 
 export default function DashboardPage() {
   return (
     <>
       <PageHeader title="Dashboard" description="Your money at a glance." />
-      <Card>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Summary cards and charts are coming soon. Meanwhile, see your{" "}
-          <Link href="/transactions" className="font-medium text-emerald-700 underline">
-            transactions
-          </Link>
-          .
-        </p>
-      </Card>
+      <Suspense fallback={<TableSkeleton rows={3} label="Loading summary" />}>
+        <DashboardPageClient />
+      </Suspense>
     </>
   );
 }

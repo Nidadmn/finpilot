@@ -17,4 +17,11 @@ export const transactionKeys = {
   lists: () => [...transactionKeys.all, "list"] as const,
   list: (params: ListTransactionsParams = {}) =>
     [...transactionKeys.lists(), definedOnly(params)] as const,
+  /**
+   * Summaries are derived from transactions, so they live under the same root:
+   * any write that invalidates transactionKeys.all refreshes them too.
+   */
+  summaries: () => [...transactionKeys.all, "summary"] as const,
+  summary: (month: string, months: number) =>
+    [...transactionKeys.summaries(), { month, months }] as const,
 };

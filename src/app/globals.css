@@ -24,3 +24,22 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Chart roles (dataviz reference palette, slots 1-2; validated light and dark). */
+.viz-root {
+  --series-1: #257de0; /* income */
+  --series-2: #f47230; /* expense */
+  --viz-grid: #e4e4e7;
+  --viz-axis: #71717a;
+  --viz-surface: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --viz-grid: #27272a;
+    --viz-axis: #a1a1aa;
+    --viz-surface: #18181b;
+  }
+}

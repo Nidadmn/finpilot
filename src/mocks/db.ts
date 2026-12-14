@@ -2,6 +2,8 @@ import {
   transactionSchema,
   type Transaction,
 } from "@/features/transactions/schemas/transaction.schema";
+import { toCalendarDate, toMonthKey } from "@/lib/finance/calendar-date";
+import { anchorToMonth } from "./data/demo";
 import { seedAccounts, seedCategories, seedTransactions } from "./data/seed";
 
 const STORAGE_KEY = "finpilot:transactions:v1";
@@ -18,6 +20,15 @@ function storage(): Storage | undefined {
   }
 }
 
+/**
+ * Tests use the fixed seed so results never depend on the date. The live demo
+ * shifts it to the current month, so "this month" always has data.
+ */
+function initialTransactions(): Transaction[] {
+  if (process.env.VITEST) return [...seedTransactions];
+  return anchorToMonth(seedTransactions, toMonthKey(toCalendarDate(new Date())));
+}
+
 function load(): Transaction[] {
   const raw = storage()?.getItem(STORAGE_KEY);
   if (raw) {
@@ -25,7 +36,7 @@ function load(): Transaction[] {
     const parsed = transactionSchema.array().safeParse(safeJson(raw));
     if (parsed.success) return parsed.data;
   }
-  return [...seedTransactions];
+  return initialTransactions();
 }
 
 function safeJson(text: string): unknown {
@@ -70,7 +81,7 @@ export const db = {
   },
   /** Back to the seed data. Tests call this after each case. */
   reset() {
-    transactions = [...seedTransactions];
+    transactions = initialTransactions();
     storage()?.removeItem(STORAGE_KEY);
   },
 };
