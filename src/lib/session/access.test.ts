@@ -24,6 +24,20 @@ describe("pageAccess", () => {
   it("keeps the login and sign-up pages open to everyone without a session", () => {
     expect(pageAccess({ ...base, path: "/login" })).toBeNull();
     expect(pageAccess({ ...base, path: "/signup", demo: true })).toBeNull();
+    expect(pageAccess({ ...base, path: "/forgot-password" })).toBeNull();
+    expect(
+      pageAccess({ ...base, path: "/reset-password", search: "?token=t" }),
+    ).toBeNull();
+  });
+
+  it("sends the reset pages to the login page when the site cannot send email", () => {
+    expect(pageAccess({ ...base, path: "/forgot-password", email: false })).toEqual({
+      redirect: "/tr/login",
+    });
+    expect(pageAccess({ ...base, path: "/reset-password", email: false })).toEqual({
+      redirect: "/tr/login",
+    });
+    expect(pageAccess({ ...base, path: "/login", email: false })).toBeNull();
   });
 
   it("sends signed-in users from the login page to the app", () => {

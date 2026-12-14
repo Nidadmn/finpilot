@@ -16,10 +16,16 @@ import {
 } from "@/components/ui/field-styles";
 import { useI18n } from "@/i18n/i18n-provider";
 import { safeNext } from "@/lib/session/access";
-import { enterDemo, leaveDemo, mockingSetting } from "@/lib/session/app-mode";
+import {
+  emailAvailable,
+  enterDemo,
+  leaveDemo,
+  mockingSetting,
+} from "@/lib/session/app-mode";
 import { authClient } from "@/lib/session/auth-client";
 import { MIN_PASSWORD_LENGTH } from "../password-policy";
 import { authErrorKind, type AuthErrorKind } from "../utils/auth-error";
+import { verifyCallback } from "../utils/verify-callback";
 
 type Mode = "login" | "signup";
 type Values = { name: string; email: string; password: string };
@@ -65,6 +71,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
             name: values.name.trim(),
             email: values.email,
             password: values.password,
+            // Where the verification email link lands (and the language it is written in).
+            callbackURL: verifyCallback(href("/")),
           })
         : await authClient.signIn.email({
             email: values.email,
@@ -157,9 +165,19 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </div>
 
         <div>
-          <label htmlFor="auth-password" className={labelClass}>
-            {text.password}
-          </label>
+          <div className="flex items-baseline justify-between gap-3">
+            <label htmlFor="auth-password" className={labelClass}>
+              {text.password}
+            </label>
+            {!isSignup && emailAvailable() && (
+              <Link
+                href={href("/forgot-password")}
+                className="text-xs font-medium text-brand hover:underline"
+              >
+                {text.forgotPassword}
+              </Link>
+            )}
+          </div>
           <input
             id="auth-password"
             type="password"

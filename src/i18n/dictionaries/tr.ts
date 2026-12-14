@@ -33,6 +33,14 @@ export const tr: Dictionary = {
     dashboard: { title: "Genel bakış", description: "Paranız tek bakışta." },
     login: { title: "Giriş yap", description: "FinPilot hesabınıza giriş yapın." },
     signup: { title: "Hesap oluştur", description: "Bir FinPilot hesabı oluşturun." },
+    forgotPassword: {
+      title: "Şifre sıfırlama",
+      description: "FinPilot şifrenizi sıfırlamak için bağlantı alın.",
+    },
+    resetPassword: {
+      title: "Yeni şifre",
+      description: "Yeni bir FinPilot şifresi belirleyin.",
+    },
     transactions: {
       title: "İşlemler",
       description: "Tüm gelir ve giderleriniz, en yeniden eskiye.",
@@ -453,6 +461,34 @@ export const tr: Dictionary = {
     demoNotice: "Demoyu kullanıyorsunuz. Değişiklikler bu tarayıcıda kalır.",
     createAccount: "Hesap oluştur",
     leaveDemo: "Demodan çık",
+    forgotPassword: "Şifrenizi mi unuttunuz?",
+    forgotTitle: "Şifrenizi sıfırlayın",
+    forgotSubtitle:
+      "Hesabınızın e-posta adresini girin, yeni şifre belirlemeniz için bir bağlantı gönderelim.",
+    sendResetLink: "Bağlantı gönder",
+    sendingResetLink: "Gönderiliyor…",
+    resetLinkSent: (email: string) =>
+      `${email} adresine ait bir hesap varsa sıfırlama bağlantısı gönderildi. Gelen kutunuzu ve spam klasörünü kontrol edin.`,
+    backToLogin: "Girişe dön",
+    resetTitle: "Yeni şifre belirleyin",
+    resetSubtitle: "Tüm cihazlardaki oturumlarınız kapatılacak.",
+    newPassword: "Yeni şifre",
+    confirmPassword: "Yeni şifre (tekrar)",
+    passwordsDiffer: "Şifreler aynı değil",
+    savePassword: "Yeni şifreyi kaydet",
+    savingPassword: "Kaydediliyor…",
+    resetDone: "Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.",
+    resetLinkInvalid:
+      "Bu sıfırlama bağlantısı geçersiz ya da süresi dolmuş. Yeni bir bağlantı isteyin.",
+    requestNewLink: "Yeni bağlantı iste",
+    verifyBanner: (email: string) =>
+      `E-posta adresinizi doğrulayın: ${email} adresine bir bağlantı gönderdik.`,
+    resendVerification: "Tekrar gönder",
+    resendingVerification: "Gönderiliyor…",
+    verificationSent: "Gönderildi. Gelen kutunuzu kontrol edin.",
+    verifyLinkInvalid:
+      "Bu doğrulama bağlantısı geçersiz ya da süresi dolmuş. Yeni bir bağlantı gönderin.",
+    emailVerified: "E-posta adresiniz doğrulandı.",
   },
   nav: {
     dashboard: "Genel bakış",

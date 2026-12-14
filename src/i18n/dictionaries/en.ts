@@ -36,6 +36,14 @@ export const en = {
     dashboard: { title: "Dashboard", description: "Your money at a glance." },
     login: { title: "Sign in", description: "Sign in to FinPilot." },
     signup: { title: "Create account", description: "Create a FinPilot account." },
+    forgotPassword: {
+      title: "Reset password",
+      description: "Get a link to reset your FinPilot password.",
+    },
+    resetPassword: {
+      title: "New password",
+      description: "Choose a new FinPilot password.",
+    },
     transactions: {
       title: "Transactions",
       description: "Every income and expense, newest first.",
@@ -463,6 +471,33 @@ export const en = {
     demoNotice: "You are using the demo. Changes stay in this browser.",
     createAccount: "Create an account",
     leaveDemo: "Leave demo",
+    forgotPassword: "Forgot password?",
+    forgotTitle: "Reset your password",
+    forgotSubtitle:
+      "Enter your account email and we will send you a link to choose a new password.",
+    sendResetLink: "Send reset link",
+    sendingResetLink: "Sending…",
+    resetLinkSent: (email: string) =>
+      `If an account exists for ${email}, a reset link is on its way. Check your inbox and spam folder.`,
+    backToLogin: "Back to sign in",
+    resetTitle: "Choose a new password",
+    resetSubtitle: "You will be signed out on every device.",
+    newPassword: "New password",
+    confirmPassword: "Repeat new password",
+    passwordsDiffer: "The passwords do not match",
+    savePassword: "Save new password",
+    savingPassword: "Saving…",
+    resetDone: "Your password has been changed. Sign in with the new one.",
+    resetLinkInvalid: "This reset link is invalid or has expired. Ask for a new one.",
+    requestNewLink: "Ask for a new link",
+    verifyBanner: (email: string) =>
+      `Verify your email address: we sent a link to ${email}.`,
+    resendVerification: "Send again",
+    resendingVerification: "Sending…",
+    verificationSent: "Sent. Check your inbox.",
+    verifyLinkInvalid:
+      "That verification link is invalid or has expired. Send a new one.",
+    emailVerified: "Your email address is verified.",
   },
   nav: {
     dashboard: "Dashboard",
