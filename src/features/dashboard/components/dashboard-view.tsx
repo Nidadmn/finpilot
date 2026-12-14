@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MonthSwitcher } from "@/components/ui/month-switcher";
 import { Card, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useCategoriesById } from "@/features/categories/hooks/use-categories";
+import { HealthScoreCard } from "@/features/health/components/health-score-card";
 import { InsightsPanel } from "@/features/insights/components/insights-panel";
 import { describeError } from "@/lib/api/describe-error";
 import { monthRange } from "@/lib/finance/calendar-date";
@@ -60,10 +61,15 @@ export function DashboardView({
               />
             </Card>
           </div>
-          <Card>
-            <h3 className="mb-3 text-sm font-medium">Insights</h3>
-            <InsightsPanel month={month} />
-          </Card>
+          <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+            <Card>
+              <h3 className="mb-3 text-sm font-medium">Insights</h3>
+              <InsightsPanel month={month} />
+            </Card>
+            <Card>
+              <HealthScoreCard />
+            </Card>
+          </div>
         </div>
       )}
     </div>
