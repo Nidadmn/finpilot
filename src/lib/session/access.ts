@@ -18,15 +18,24 @@ export type AccessInput = {
   demo: boolean;
   /** False when the whole site is a demo: there is nothing to sign in to. */
   accounts: boolean;
+  /** False when this build cannot send email: no password reset pages. */
+  email?: boolean;
 };
+
+/** Pages that only work when the site can send email. */
+const EMAIL_PAGES = ["/forgot-password", "/reset-password"];
 
 /**
  * Where a page request should go: on, or redirected. An optimistic check on
  * cookies only; the API re-checks the session on every request.
  */
 export function pageAccess(input: AccessInput): { redirect: string } | null {
-  const { locale, path, search, signedIn, demo, accounts } = input;
+  const { locale, path, search, signedIn, demo, accounts, email = true } = input;
   const isAuthPage = (AUTH_PAGES as readonly string[]).includes(path);
+
+  if (accounts && !signedIn && !email && EMAIL_PAGES.includes(path)) {
+    return { redirect: localizePath("/login", locale) };
+  }
 
   if (isAuthPage) {
     return signedIn || !accounts ? { redirect: localizePath("/", locale) } : null;

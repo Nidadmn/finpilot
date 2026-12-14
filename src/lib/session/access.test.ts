@@ -30,6 +30,16 @@ describe("pageAccess", () => {
     ).toBeNull();
   });
 
+  it("sends the reset pages to the login page when the site cannot send email", () => {
+    expect(pageAccess({ ...base, path: "/forgot-password", email: false })).toEqual({
+      redirect: "/tr/login",
+    });
+    expect(pageAccess({ ...base, path: "/reset-password", email: false })).toEqual({
+      redirect: "/tr/login",
+    });
+    expect(pageAccess({ ...base, path: "/login", email: false })).toBeNull();
+  });
+
   it("sends signed-in users from the login page to the app", () => {
     expect(pageAccess({ ...base, locale: "en", path: "/login", signedIn: true })).toEqual(
       {
