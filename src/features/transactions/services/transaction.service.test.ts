@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { ApiError, createApiClient } from "@/lib/api/api-client";
+import { validationIssues } from "@/lib/api/api-error-body";
 import { monthRange } from "@/lib/finance/calendar-date";
 import { server } from "@/mocks/server";
 import { createTransactionService } from "./transaction.service";
@@ -111,5 +112,45 @@ describe("transactionService.list errors", () => {
     server.use(http.get("*/api/transactions", () => HttpResponse.error()));
     const error = await apiError(service.list());
     expect(error).toMatchObject({ kind: "network", status: 0 });
+  });
+});
+
+describe("transactionService.create", () => {
+  const input = {
+    accountId: "acc_main",
+    categoryId: "food",
+    title: "Coffee",
+    amount: 4250,
+    currency: "TRY" as const,
+    type: "EXPENSE" as const,
+    date: monthRange("2026-11").end,
+  };
+
+  it("stores the transaction with a new id and lists it first", async () => {
+    const created = await service.create(input);
+    expect(created).toMatchObject({ ...input, date: "2026-11-30" });
+    expect(created.id).toMatch(/^txn_/);
+
+    const page = await service.list();
+    expect(page.meta.total).toBe(16);
+    expect(page.data[0]?.id).toBe(created.id);
+  });
+
+  it("rejects an invalid body with 400 and field issues", async () => {
+    const error = await apiError(service.create({ ...input, amount: -1 }));
+    expect(error.status).toBe(400);
+    expect(validationIssues(error).map((i) => i.path)).toEqual(["amount"]);
+  });
+
+  it("rejects a category of the wrong type with 422", async () => {
+    const error = await apiError(service.create({ ...input, type: "INCOME" }));
+    expect(error.status).toBe(422);
+    expect(validationIssues(error)).toEqual([
+      { path: "categoryId", message: "Pick an income category" },
+    ]);
+  });
+
+  it("starts every test from the seed data again", async () => {
+    expect((await service.list()).meta.total).toBe(15);
   });
 });

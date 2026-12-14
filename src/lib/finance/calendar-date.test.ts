@@ -4,6 +4,7 @@ import {
   isWithinRange,
   monthRange,
   parseCalendarDate,
+  toCalendarDate,
   toMonthKey,
 } from "./calendar-date";
 
@@ -59,5 +60,12 @@ describe("isWithinRange", () => {
   it("excludes the neighbouring days", () => {
     expect(isWithinRange(parseCalendarDate("2026-10-31"), start, end)).toBe(false);
     expect(isWithinRange(parseCalendarDate("2026-12-01"), start, end)).toBe(false);
+  });
+});
+
+describe("toCalendarDate", () => {
+  it("uses the local calendar day, including just before midnight", () => {
+    expect(toCalendarDate(new Date(2026, 9, 31, 23, 59))).toBe("2026-10-31");
+    expect(toCalendarDate(new Date(2026, 10, 1, 0, 0))).toBe("2026-11-01");
   });
 });

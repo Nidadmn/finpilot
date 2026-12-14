@@ -50,3 +50,14 @@ export function monthRange(monthKey: string): { start: CalendarDate; end: Calend
     end: parseCalendarDate(`${monthKey}-${last}`),
   };
 }
+
+/**
+ * The calendar day a Date falls on in the viewer's own time zone (what
+ * "today" means to them). Inject the Date to keep callers testable.
+ */
+export function toCalendarDate(date: Date): CalendarDate {
+  const y = String(date.getFullYear()).padStart(4, "0");
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return parseCalendarDate(`${y}-${m}-${d}`);
+}

@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw/http";
-import { seedCategories } from "../data/seed";
+import { db } from "../db";
 
 export const categoryHandlers = [
-  http.get("*/api/categories", () => HttpResponse.json(seedCategories)),
+  http.get("*/api/categories", () => HttpResponse.json(db.categories.all())),
 ];
