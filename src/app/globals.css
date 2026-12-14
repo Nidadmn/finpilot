@@ -22,5 +22,39 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Status colors are fixed across themes and always paired with an icon + label. */
+:root {
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  --status-info: #71717a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --status-info: #a1a1aa;
+  }
+}
+
+/* Chart roles (dataviz reference palette, slots 1-2; validated light and dark). */
+.viz-root {
+  --series-1: #257de0; /* income */
+  --series-2: #f47230; /* expense */
+  --viz-grid: #e4e4e7;
+  --viz-axis: #71717a;
+  --viz-surface: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --viz-grid: #27272a;
+    --viz-axis: #a1a1aa;
+    --viz-surface: #18181b;
+  }
 }

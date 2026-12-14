@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { ApiError, createApiClient } from "@/lib/api/api-client";
+import { validationIssues } from "@/lib/api/api-error-body";
 import { monthRange } from "@/lib/finance/calendar-date";
 import { server } from "@/mocks/server";
 import { createTransactionService } from "./transaction.service";
@@ -111,5 +112,132 @@ describe("transactionService.list errors", () => {
     server.use(http.get("*/api/transactions", () => HttpResponse.error()));
     const error = await apiError(service.list());
     expect(error).toMatchObject({ kind: "network", status: 0 });
+  });
+});
+
+describe("transactionService.create", () => {
+  const input = {
+    accountId: "acc_main",
+    categoryId: "food",
+    title: "Coffee",
+    amount: 4250,
+    currency: "TRY" as const,
+    type: "EXPENSE" as const,
+    date: monthRange("2026-11").end,
+  };
+
+  it("stores the transaction with a new id and lists it first", async () => {
+    const created = await service.create(input);
+    expect(created).toMatchObject({ ...input, date: "2026-11-30" });
+    expect(created.id).toMatch(/^txn_/);
+
+    const page = await service.list();
+    expect(page.meta.total).toBe(16);
+    expect(page.data[0]?.id).toBe(created.id);
+  });
+
+  it("rejects an invalid body with 400 and field issues", async () => {
+    const error = await apiError(service.create({ ...input, amount: -1 }));
+    expect(error.status).toBe(400);
+    expect(validationIssues(error).map((i) => i.path)).toEqual(["amount"]);
+  });
+
+  it("rejects a category of the wrong type with 422", async () => {
+    const error = await apiError(service.create({ ...input, type: "INCOME" }));
+    expect(error.status).toBe(422);
+    expect(validationIssues(error)).toEqual([
+      { path: "categoryId", message: "Pick an income category" },
+    ]);
+  });
+
+  it("starts every test from the seed data again", async () => {
+    expect((await service.list()).meta.total).toBe(15);
+  });
+});
+
+describe("transactionService.update / remove", () => {
+  it("replaces a transaction", async () => {
+    const { id, ...rest } = (await service.list()).data[0]!;
+    const saved = await service.update(id, { ...rest, title: "Concert (VIP)" });
+    expect(saved).toMatchObject({ id, title: "Concert (VIP)" });
+    expect((await service.list()).data[0]?.title).toBe("Concert (VIP)");
+  });
+
+  it("returns 404 when updating a transaction that does not exist", async () => {
+    const { id, ...rest } = (await service.list()).data[0]!;
+    expect(id).not.toBe("txn_missing");
+    const error = await apiError(service.update("txn_missing", rest));
+    expect(error.status).toBe(404);
+  });
+
+  it("deletes a transaction", async () => {
+    await service.remove("txn_015");
+    const page = await service.list();
+    expect(page.meta.total).toBe(14);
+    expect(ids(page)).not.toContain("txn_015");
+  });
+
+  it("returns 404 when deleting twice", async () => {
+    await service.remove("txn_015");
+    expect((await apiError(service.remove("txn_015"))).status).toBe(404);
+  });
+});
+
+describe("transactionService.importMany", () => {
+  const row = {
+    accountId: "acc_main",
+    categoryId: "food",
+    title: "Market",
+    amount: 4550,
+    currency: "TRY" as const,
+    type: "EXPENSE" as const,
+    date: monthRange("2026-11").start,
+  };
+
+  it("stores every row and reports how many", async () => {
+    const result = await service.importMany([row, { ...row, title: "Bakery" }]);
+    expect(result).toEqual({ imported: 2 });
+    const page = await service.list({ search: "bakery" });
+    expect(page.data.map((t) => t.title)).toEqual(["Bakery"]);
+    expect((await service.list()).meta.total).toBe(17);
+  });
+
+  it("stores nothing when one row breaks a rule, and names that row", async () => {
+    const error = await apiError(
+      service.importMany([row, { ...row, categoryId: "salary" }]),
+    );
+    expect(error.status).toBe(422);
+    expect(validationIssues(error).map((i) => i.path)).toEqual([
+      "transactions.1.categoryId",
+    ]);
+    expect((await service.list()).meta.total).toBe(15);
+  });
+
+  it("rejects an empty import with 400", async () => {
+    expect((await apiError(service.importMany([]))).status).toBe(400);
+  });
+});
+
+describe("transactionService.listAll", () => {
+  it("collects every page, newest first", async () => {
+    const extra = Array.from({ length: 120 }, (_, i) => ({
+      accountId: "acc_main",
+      categoryId: "food",
+      title: `Bulk ${i}`,
+      amount: 100,
+      currency: "TRY" as const,
+      type: "EXPENSE" as const,
+      date: monthRange("2026-09").start,
+    }));
+    await service.importMany(extra);
+    const all = await service.listAll();
+    expect(all).toHaveLength(135);
+    expect(new Set(all.map((t) => t.id)).size).toBe(135);
+    expect(all[0]?.id).toBe("txn_015");
+  });
+
+  it("applies the filters", async () => {
+    const all = await service.listAll({ type: "INCOME" });
+    expect(all.map((t) => t.id)).toEqual(["txn_009", "txn_008", "txn_001"]);
   });
 });
