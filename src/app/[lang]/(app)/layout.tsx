@@ -29,12 +29,12 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:px-6 lg:px-10">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-canvas/85 px-4 backdrop-blur-md sm:gap-3 sm:px-6 lg:px-10">
           <MobileNav />
           <div className="lg:hidden">
-            <Brand />
+            <Brand compact />
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <LanguageSwitch />
             <ThemeSwitch />
             <AccountMenu />

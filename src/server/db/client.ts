@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { findDatabaseUrl } from "@/lib/config/database-url.mjs";
 import * as schema from "./schema";
 
 /** Either driver: Postgres in production, PGlite on a laptop and in tests. */
@@ -27,7 +28,7 @@ export async function createLocalDatabase(dataDir?: string): Promise<LocalDataba
 }
 
 async function connect(): Promise<Database> {
-  const url = process.env.DATABASE_URL;
+  const url = findDatabaseUrl(process.env)?.url;
   if (url) {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
@@ -36,7 +37,7 @@ async function connect(): Promise<Database> {
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "DATABASE_URL is not set. Production needs a Postgres database (see README).",
+      "No database URL is set (DATABASE_URL or a Neon-prefixed name). Production needs a Postgres database (see README).",
     );
   }
   // Local development: a Postgres in a git-ignored folder, nothing to install.
