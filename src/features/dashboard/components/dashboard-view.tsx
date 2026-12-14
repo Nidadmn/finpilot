@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { MonthSwitcher } from "@/components/ui/month-switcher";
 import { Card, ErrorState, TableSkeleton } from "@/components/ui/states";
 import { useCategoriesById } from "@/features/categories/hooks/use-categories";
 import { describeError } from "@/lib/api/describe-error";
-import { addMonthsToKey, monthRange } from "@/lib/finance/calendar-date";
-import { formatMonthKey } from "@/lib/finance/format";
+import { monthRange } from "@/lib/finance/calendar-date";
 import { useDashboardSummary } from "../hooks/use-dashboard-summary";
 import { IncomeExpenseChart } from "./income-expense-chart";
 import { SummaryCards } from "./summary-cards";
@@ -25,19 +24,7 @@ export function DashboardView({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold" aria-live="polite">
-          {formatMonthKey(month)}
-        </h2>
-        <div className="flex gap-2">
-          <Button onClick={() => onMonthChange(addMonthsToKey(month, -1))}>
-            Previous month
-          </Button>
-          <Button onClick={() => onMonthChange(addMonthsToKey(month, 1))}>
-            Next month
-          </Button>
-        </div>
-      </div>
+      <MonthSwitcher month={month} onMonthChange={onMonthChange} />
 
       {summary.isPending ? (
         <TableSkeleton rows={3} label="Loading summary" />

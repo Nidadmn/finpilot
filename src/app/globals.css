@@ -32,6 +32,11 @@ body {
   --viz-grid: #e4e4e7;
   --viz-axis: #71717a;
   --viz-surface: #ffffff;
+  /* Status colors are fixed across themes and always paired with an icon + label. */
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
 }
 
 @media (prefers-color-scheme: dark) {

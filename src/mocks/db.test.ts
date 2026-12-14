@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { seedTransactions } from "./data/seed";
+import { seedBudgets, seedTransactions } from "./data/seed";
 
 const KEY = "finpilot:transactions:v1";
 
@@ -34,5 +34,27 @@ describe("db persistence", () => {
     localStorage.setItem(KEY, raw);
     const db = await freshDb();
     expect(db.transactions.all()).toHaveLength(seedTransactions.length);
+  });
+
+  it("keeps budgets across a reload too, in their own key", async () => {
+    const first = await freshDb();
+    first.budgets.remove("bud_food");
+    expect(localStorage.getItem("finpilot:budgets:v1")).not.toBeNull();
+
+    const reloaded = await freshDb();
+    expect(reloaded.budgets.all()).toHaveLength(seedBudgets.length - 1);
+    expect(reloaded.transactions.all()).toHaveLength(seedTransactions.length);
+  });
+
+  it("reset puts every collection back to the seed and clears storage", async () => {
+    const db = await freshDb();
+    db.transactions.remove("txn_001");
+    db.budgets.remove("bud_food");
+
+    db.reset();
+
+    expect(db.transactions.all()).toHaveLength(seedTransactions.length);
+    expect(db.budgets.all()).toHaveLength(seedBudgets.length);
+    expect(localStorage.length).toBe(0);
   });
 });

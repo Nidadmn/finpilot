@@ -1,4 +1,5 @@
 import { accountSchema } from "@/features/accounts/schemas/account.schema";
+import { budgetSchema } from "@/features/budgets/schemas/budget.schema";
 import { categorySchema } from "@/features/categories/schemas/category.schema";
 import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
 
@@ -63,3 +64,15 @@ export const seedTransactions = transactionSchema
     t("txn_014", "2026-11-12", "EXPENSE", "food", "Grocery Shopping", 143025),
     t("txn_015", "2026-11-13", "EXPENSE", "entertainment", "Concert Ticket", 79900),
   ]);
+
+/**
+ * One budget in every state for the latest month (November in the fixed seed):
+ * groceries near the limit, rent exactly at it, entertainment over it.
+ */
+export const seedBudgets = budgetSchema.array().parse([
+  { id: "bud_food", categoryId: "food", monthlyLimit: 300000 },
+  { id: "bud_restaurants", categoryId: "restaurants", monthlyLimit: 150000 },
+  { id: "bud_transport", categoryId: "transport", monthlyLimit: 60000 },
+  { id: "bud_rent", categoryId: "rent", monthlyLimit: 1200000 },
+  { id: "bud_entertainment", categoryId: "entertainment", monthlyLimit: 50000 },
+]);

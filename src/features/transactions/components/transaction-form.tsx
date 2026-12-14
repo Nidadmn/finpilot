@@ -2,11 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
-import { useForm, useWatch, type FieldPath } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
+import { inputClass, labelClass } from "@/components/ui/field-styles";
 import type { Category } from "@/features/categories/schemas/category.schema";
-import { validationIssues } from "@/lib/api/api-error-body";
-import { describeError } from "@/lib/api/describe-error";
+import { applyServerErrors } from "@/lib/forms/server-errors";
 import {
   transactionFormSchema,
   type TransactionFormInput,
@@ -15,12 +15,6 @@ import {
 
 const FORM_FIELDS = ["type", "categoryId", "title", "note", "amount", "date"] as const;
 type FormField = (typeof FORM_FIELDS)[number];
-const isFormField = (path: string): path is FormField =>
-  (FORM_FIELDS as readonly string[]).includes(path);
-
-const inputClass =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20 aria-[invalid=true]:border-red-500 dark:border-zinc-700 dark:bg-zinc-950";
-const labelClass = "mb-1 block text-sm font-medium";
 
 /**
  * Raw strings in (z.input), validated values out (z.output): the amount the
@@ -60,16 +54,7 @@ export function TransactionForm({
     try {
       await onSubmit(values);
     } catch (error) {
-      const issues = validationIssues(error).filter((i) => isFormField(i.path));
-      if (issues.length === 0) {
-        setError("root", { message: describeError(error) });
-        return;
-      }
-      for (const issue of issues) {
-        setError(issue.path as FieldPath<TransactionFormInput>, {
-          message: issue.message,
-        });
-      }
+      applyServerErrors(error, FORM_FIELDS, setError);
     }
   }
 
