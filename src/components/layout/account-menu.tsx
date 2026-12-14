@@ -4,7 +4,7 @@ import { LogOut, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/i18n/i18n-provider";
-import { leaveDemo } from "@/lib/session/app-mode";
+import { accountsAvailable, leaveDemo } from "@/lib/session/app-mode";
 import { authClient } from "@/lib/session/auth-client";
 import { useDemoMode } from "@/lib/session/use-demo-mode";
 
@@ -14,13 +14,24 @@ export function AccountMenu() {
   return demo ? <DemoControls /> : <UserMenu />;
 }
 
+function DemoBadge() {
+  const { t } = useI18n();
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-soft-ink">
+      <Sparkles aria-hidden className="size-3.5" />
+      {t.auth.demoBadge}
+    </span>
+  );
+}
+
 function DemoControls() {
   const { t, href } = useI18n();
+  // A demo-only site has no accounts to create or switch to.
+  if (!accountsAvailable()) return <DemoBadge />;
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-soft-ink sm:inline-flex">
-        <Sparkles aria-hidden className="size-3.5" />
-        {t.auth.demoBadge}
+      <span className="hidden sm:inline-flex">
+        <DemoBadge />
       </span>
       <Link
         href={href("/signup")}

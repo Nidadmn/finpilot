@@ -89,12 +89,12 @@ data** in the sidebar starts it over.
 
 ### Environment variables
 
-| Variable                  | Needed        | What it is                                                               |
-| ------------------------- | ------------- | ------------------------------------------------------------------------ |
-| `BETTER_AUTH_SECRET`      | Always        | Signs session cookies. A long random string.                             |
-| `DATABASE_URL`            | In production | Postgres connection string. Unset locally: PGlite in `.data/` is used.   |
-| `BETTER_AUTH_URL`         | Optional      | The public URL. Without it, `localhost` and `*.vercel.app` are accepted. |
-| `NEXT_PUBLIC_API_MOCKING` | Optional      | `enabled`: demo only, no backend. `disabled`: hide the demo.             |
+| Variable                  | Needed       | What it is                                                                                                                   |
+| ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET`      | Always       | Signs session cookies. A long random string.                                                                                 |
+| `DATABASE_URL`            | For accounts | Postgres connection string. Unset locally: PGlite in `.data/` is used. A production build without it is a demo for everyone. |
+| `BETTER_AUTH_URL`         | Optional     | The public URL. Without it, `localhost` and `*.vercel.app` are accepted.                                                     |
+| `NEXT_PUBLIC_API_MOCKING` | Optional     | `enabled`: demo only, no backend. `disabled`: hide the demo.                                                                 |
 
 ### Deploying to Vercel
 
