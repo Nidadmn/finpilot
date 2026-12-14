@@ -1,0 +1,115 @@
+import { http, HttpResponse } from "msw/http";
+import { describe, expect, it } from "vitest";
+import { ApiError, createApiClient } from "@/lib/api/api-client";
+import { monthRange } from "@/lib/finance/calendar-date";
+import { server } from "@/mocks/server";
+import { createTransactionService } from "./transaction.service";
+
+// Runs against the real MSW handler and seed data: client, handler and
+// queryTransactions are exercised together, only the network is simulated.
+const service = createTransactionService(createApiClient("http://finpilot.test"));
+
+const ids = (page: { data: { id: string }[] }) => page.data.map((t) => t.id);
+
+async function apiError(promise: Promise<unknown>): Promise<ApiError> {
+  const error = await promise.then(
+    () => {
+      throw new Error("Expected the request to fail");
+    },
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(ApiError);
+  return error as ApiError;
+}
+
+describe("transactionService.list", () => {
+  it("returns the first page, newest first, with the full total", async () => {
+    const page = await service.list();
+    expect(page.meta).toEqual({ page: 1, pageSize: 10, total: 15 });
+    expect(page.data).toHaveLength(10);
+    expect(page.data[0]?.id).toBe("txn_015");
+    expect(page.data[9]?.id).toBe("txn_006");
+  });
+
+  it("returns the remaining rows on the next page", async () => {
+    const page = await service.list({ page: 2 });
+    expect(ids(page)).toEqual(["txn_005", "txn_004", "txn_003", "txn_002", "txn_001"]);
+    expect(page.meta.total).toBe(15);
+  });
+
+  it("filters by type", async () => {
+    const page = await service.list({ type: "INCOME" });
+    expect(ids(page)).toEqual(["txn_009", "txn_008", "txn_001"]);
+  });
+
+  it("keeps a month-end transaction inside its own month", async () => {
+    const { start, end } = monthRange("2026-10");
+    const october = await service.list({ startDate: start, endDate: end });
+    expect(october.meta.total).toBe(8);
+    expect(ids(october)).toContain("txn_008"); // 2026-10-31
+    expect(ids(october)).not.toContain("txn_009"); // 2026-11-01
+  });
+
+  it("searches titles", async () => {
+    const page = await service.list({ search: "grocery" });
+    expect(ids(page)).toEqual(["txn_014", "txn_011", "txn_007", "txn_003"]);
+  });
+
+  it("returns integer kuruş amounts", async () => {
+    const page = await service.list({ pageSize: 100 });
+    for (const t of page.data) expect(Number.isSafeInteger(t.amount)).toBe(true);
+  });
+
+  it("does not send missing filters as the text 'undefined'", async () => {
+    let seen = "";
+    server.use(
+      http.get("*/api/transactions", ({ request }) => {
+        seen = new URL(request.url).search;
+        return HttpResponse.json({ data: [], meta: { page: 1, pageSize: 10, total: 0 } });
+      }),
+    );
+    await service.list({ type: undefined, search: "rent" });
+    expect(seen).toBe("?search=rent");
+  });
+});
+
+describe("transactionService.list errors", () => {
+  it("reports an invalid query as an http error with the server's reasons", async () => {
+    const error = await apiError(service.list({ pageSize: 500 }));
+    expect(error.kind).toBe("http");
+    expect(error.status).toBe(400);
+    expect(error.body).toMatchObject({ error: "Invalid query" });
+  });
+
+  it("rejects a response that does not match the schema", async () => {
+    server.use(
+      http.get("*/api/transactions", () =>
+        HttpResponse.json({ data: [{ id: "x", amount: 12.5 }], meta: {} }),
+      ),
+    );
+    const error = await apiError(service.list());
+    expect(error.kind).toBe("invalid-response");
+    expect(error.status).toBe(200);
+  });
+
+  it("keeps a non-JSON error body as text", async () => {
+    server.use(
+      http.get(
+        "*/api/transactions",
+        () => new HttpResponse("Internal Server Error", { status: 500 }),
+      ),
+    );
+    const error = await apiError(service.list());
+    expect(error).toMatchObject({
+      kind: "http",
+      status: 500,
+      body: "Internal Server Error",
+    });
+  });
+
+  it("reports a network failure", async () => {
+    server.use(http.get("*/api/transactions", () => HttpResponse.error()));
+    const error = await apiError(service.list());
+    expect(error).toMatchObject({ kind: "network", status: 0 });
+  });
+});
