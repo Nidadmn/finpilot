@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { handleSessionExpired } from "@/lib/session/sign-out";
 import { enableMocking } from "@/mocks/enable-mocking";
 
 export type ApiErrorKind = "http" | "invalid-response" | "network";
@@ -61,6 +62,8 @@ async function readBody(response: Response): Promise<unknown> {
 export type ApiClientOptions = {
   /** Awaited before every request, e.g. until the mock service worker is ready. */
   beforeRequest?: () => Promise<void>;
+  /** Called on a 401, before the error is thrown: the session is missing or expired. */
+  onUnauthorized?: () => void;
 };
 
 export function createApiClient(
@@ -97,6 +100,7 @@ export function createApiClient(
     }
 
     const body = await readBody(response);
+    if (response.status === 401) options.onUnauthorized?.();
     if (!response.ok) {
       throw new ApiError(
         `${label} failed with ${response.status}`,
@@ -143,4 +147,5 @@ function defaultBaseUrl(): string {
 
 export const apiClient = createApiClient(defaultBaseUrl(), {
   beforeRequest: enableMocking,
+  onUnauthorized: () => void handleSessionExpired(),
 });

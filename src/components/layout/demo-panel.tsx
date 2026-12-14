@@ -4,12 +4,15 @@ import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useI18n } from "@/i18n/i18n-provider";
+import { useDemoMode } from "@/lib/session/use-demo-mode";
 import { resetDemoData } from "@/mocks/reset";
 
-/** Says the data is a demo and lets the visitor start it over. */
+/** In the demo only: says the data is a sample and lets the visitor start it over. */
 export function DemoPanel() {
   const { t } = useI18n();
+  const demo = useDemoMode();
   const [confirming, setConfirming] = useState(false);
+  if (!demo) return null;
   return (
     <div className="rounded-xl border border-line bg-surface-2 p-3">
       <p className="flex items-center gap-2 text-xs font-medium text-ink-2">

@@ -1,8 +1,4 @@
-/**
- * The mock API stands in for a backend until a real one exists, so it is on in
- * every environment (including Vercel) unless explicitly disabled at build time.
- */
-export const isMockingEnabled = process.env.NEXT_PUBLIC_API_MOCKING !== "disabled";
+import { isDemoMode } from "@/lib/session/app-mode";
 
 let ready: Promise<void> | undefined;
 
@@ -21,11 +17,12 @@ function canUseServiceWorker(): boolean {
 
 /**
  * Starts the service worker once and returns the same promise to every caller,
- * so any request can wait for it. Resolves immediately when mocking is disabled
- * or the environment has no service worker support.
+ * so any request can wait for it. Resolves immediately outside demo mode,
+ * or when the environment has no service worker support.
  */
 export function enableMocking(): Promise<void> {
-  if (!isMockingEnabled || !canUseServiceWorker()) return Promise.resolve();
+  // Signed-in users talk to the real server: no worker at all.
+  if (!isDemoMode() || !canUseServiceWorker()) return Promise.resolve();
 
   ready ??= import("./browser")
     .then(({ worker }) =>
