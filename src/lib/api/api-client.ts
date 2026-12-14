@@ -1,0 +1,89 @@
+import type { z } from "zod";
+
+export type ApiErrorKind = "http" | "invalid-response" | "network";
+
+/** Every failure the client can produce, so callers handle one error type. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly kind: ApiErrorKind,
+    /** HTTP status, or 0 when no response arrived. */
+    readonly status: number,
+    readonly body?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export type QueryParams = Record<string, string | number | undefined>;
+
+export type ApiClient = {
+  get<S extends z.ZodType>(
+    path: string,
+    schema: S,
+    params?: QueryParams,
+  ): Promise<z.output<S>>;
+};
+
+function buildUrl(baseUrl: string, path: string, params: QueryParams): URL {
+  const url = new URL(path, baseUrl);
+  for (const [key, value] of Object.entries(params)) {
+    // Missing filters are left out, never sent as the text "undefined".
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  }
+  return url;
+}
+
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+export function createApiClient(baseUrl: string): ApiClient {
+  return {
+    async get(path, schema, params = {}) {
+      const url = buildUrl(baseUrl, path, params);
+
+      let response: Response;
+      try {
+        response = await fetch(url, { headers: { Accept: "application/json" } });
+      } catch (cause) {
+        throw new ApiError(`Network error: GET ${url.pathname}`, "network", 0, cause);
+      }
+
+      const body = await readBody(response);
+      if (!response.ok) {
+        throw new ApiError(
+          `GET ${url.pathname} failed with ${response.status}`,
+          "http",
+          response.status,
+          body,
+        );
+      }
+
+      // The response is untrusted input, exactly like form data.
+      const parsed = schema.safeParse(body);
+      if (!parsed.success) {
+        throw new ApiError(
+          `GET ${url.pathname} returned an unexpected shape`,
+          "invalid-response",
+          response.status,
+          parsed.error.issues,
+        );
+      }
+      return parsed.data;
+    },
+  };
+}
+
+function defaultBaseUrl(): string {
+  if (typeof window !== "undefined") return window.location.origin;
+  return process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000";
+}
+
+export const apiClient = createApiClient(defaultBaseUrl());

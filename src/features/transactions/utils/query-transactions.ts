@@ -1,10 +1,6 @@
 import type { Transaction } from "../schemas/transaction.schema";
+import type { TransactionPage } from "../schemas/transaction-page.schema";
 import type { TransactionQuery } from "../schemas/transaction-query.schema";
-
-export type TransactionPage = {
-  data: Transaction[];
-  meta: { page: number; pageSize: number; total: number };
-};
 
 /** Newest first. Ties are broken by id so the order is always deterministic. */
 function byNewest(a: Transaction, b: Transaction): number {
