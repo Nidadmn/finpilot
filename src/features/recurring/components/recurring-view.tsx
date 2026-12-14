@@ -160,9 +160,10 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
           </Card>
 
           <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
-            <table className="w-full text-left text-sm">
+            {/* Below sm the rows become stacked cards (CSS only), so phones never scroll sideways. */}
+            <table className="w-full text-left text-sm max-sm:block">
               <caption className="sr-only">{text.caption}</caption>
-              <thead className="border-b border-line bg-surface-2 text-xs font-medium text-ink-3">
+              <thead className="border-b border-line bg-surface-2 text-xs font-medium text-ink-3 max-sm:hidden">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     {text.payment}
@@ -181,28 +182,34 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-line max-sm:block">
                 {list.data.items.map((item) => {
                   const tone = TONE[item.status];
                   const payable = item.status === "overdue" || item.status === "due-soon";
                   return (
-                    <tr key={item.id} className="transition-colors hover:bg-surface-2/60">
-                      <th scope="row" className="px-4 py-3 font-medium text-ink">
+                    <tr
+                      key={item.id}
+                      className="transition-colors hover:bg-surface-2/60 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4 max-sm:py-3"
+                    >
+                      <th
+                        scope="row"
+                        className="px-4 py-3 font-medium text-ink max-sm:min-w-0 max-sm:p-0"
+                      >
                         {item.title}
                         <span className="block text-xs font-normal text-ink-3">
                           {categoriesById.get(item.categoryId)?.name ?? item.categoryId}
                         </span>
                       </th>
-                      <td className="px-4 py-3 text-ink-2">
+                      <td className="px-4 py-3 text-ink-2 max-sm:col-span-2 max-sm:p-0 max-sm:text-xs">
                         {describeSchedule(item.frequency, item.interval, text.schedule)}
                       </td>
                       <td
-                        className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums ${item.type === "INCOME" ? "text-brand-soft-ink" : "text-ink"}`}
+                        className={`whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0 ${item.type === "INCOME" ? "text-brand-soft-ink" : "text-ink"}`}
                       >
                         {f.signedMoney(item.amount, item.type)}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col gap-1">
+                      <td className="px-4 py-3 max-sm:col-span-2 max-sm:p-0">
+                        <div className="flex flex-col gap-1 max-sm:flex-row max-sm:flex-wrap max-sm:items-center max-sm:gap-2">
                           <span className="whitespace-nowrap text-ink-2">
                             {whenDue(item, list.data.today, i18n)}
                           </span>
@@ -211,8 +218,8 @@ export function RecurringView({ onMessage }: { onMessage: (message: string) => v
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1">
+                      <td className="px-4 py-3 max-sm:col-span-2 max-sm:-ml-2 max-sm:p-0">
+                        <div className="flex justify-end gap-1 max-sm:flex-wrap max-sm:justify-start">
                           {payable && (
                             <Button
                               size="sm"

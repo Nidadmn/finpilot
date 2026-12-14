@@ -17,9 +17,13 @@ export function AccountMenu() {
 function DemoBadge() {
   const { t } = useI18n();
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-soft-ink">
+    <span
+      title={t.auth.demoBadge}
+      className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-1 sm:px-2.5 text-xs font-medium text-brand-soft-ink"
+    >
       <Sparkles aria-hidden className="size-3.5" />
-      {t.auth.demoBadge}
+      {/* Icon only on phones; the name stays available to screen readers. */}
+      <span className="sr-only sm:not-sr-only">{t.auth.demoBadge}</span>
     </span>
   );
 }
@@ -29,7 +33,7 @@ function DemoControls() {
   // A demo-only site has no accounts to create or switch to.
   if (!accountsAvailable()) return <DemoBadge />;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5 sm:gap-2">
       <span className="hidden sm:inline-flex">
         <DemoBadge />
       </span>
@@ -42,12 +46,15 @@ function DemoControls() {
       <Button
         size="sm"
         variant="ghost"
+        aria-label={t.auth.leaveDemo}
+        title={t.auth.leaveDemo}
         onClick={() => {
           leaveDemo();
           window.location.assign(href("/login"));
         }}
       >
-        {t.auth.leaveDemo}
+        <LogOut aria-hidden className="size-4 sm:hidden" />
+        <span className="hidden sm:inline">{t.auth.leaveDemo}</span>
       </Button>
     </div>
   );
