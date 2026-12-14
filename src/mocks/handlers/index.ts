@@ -1,3 +1,4 @@
+import { categoryHandlers } from "./categories";
 import { transactionHandlers } from "./transactions";
 
-export const handlers = [...transactionHandlers];
+export const handlers = [...categoryHandlers, ...transactionHandlers];

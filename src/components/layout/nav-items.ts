@@ -1,0 +1,7 @@
+export type NavItem = { href: string; label: string };
+
+/** One place to register a screen in the sidebar. */
+export const navItems: readonly NavItem[] = [
+  { href: "/", label: "Dashboard" },
+  { href: "/transactions", label: "Transactions" },
+];
