@@ -1,6 +1,6 @@
 import { accountSchema } from "@/features/accounts/schemas/account.schema";
 import { budgetSchema } from "@/features/budgets/schemas/budget.schema";
-import { categorySchema } from "@/features/categories/schemas/category.schema";
+import { defaultCategories } from "@/features/categories/default-categories";
 import { goalSchema } from "@/features/goals/schemas/goal.schema";
 import { recurringSchema } from "@/features/recurring/schemas/recurring.schema";
 import { transactionSchema } from "@/features/transactions/schemas/transaction.schema";
@@ -19,15 +19,7 @@ export const seedAccounts = accountSchema.array().parse([
   },
 ]);
 
-export const seedCategories = categorySchema.array().parse([
-  { id: "salary", name: "Salary", type: "INCOME", icon: "briefcase" },
-  { id: "freelance", name: "Freelance", type: "INCOME", icon: "laptop" },
-  { id: "food", name: "Groceries", type: "EXPENSE", icon: "shopping-basket" },
-  { id: "restaurants", name: "Restaurants", type: "EXPENSE", icon: "utensils" },
-  { id: "transport", name: "Transport", type: "EXPENSE", icon: "bus" },
-  { id: "rent", name: "Rent", type: "EXPENSE", icon: "home" },
-  { id: "entertainment", name: "Entertainment", type: "EXPENSE", icon: "ticket" },
-]);
+export const seedCategories = defaultCategories;
 
 const t = (
   id: string,

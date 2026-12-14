@@ -1,4 +1,3 @@
-import { http, HttpResponse } from "msw/http";
 import { transactionQuerySchema } from "@/features/transactions/schemas/transaction-query.schema";
 import {
   createTransactionSchema,
@@ -6,25 +5,29 @@ import {
 } from "@/features/transactions/schemas/transaction.schema";
 import { queryTransactions } from "@/features/transactions/utils/query-transactions";
 import { referenceIssues } from "@/features/transactions/utils/reference-issues";
-import { db, newId } from "../db";
 import {
   badRequest,
+  json,
+  noContent,
   notFound,
   readJson,
   searchParams,
   unprocessable,
   validateBody,
-} from "./http-helpers";
+} from "../responses";
+import { route } from "../route";
+import type { FinanceStore } from "../store";
 
-const validate = (request: Request) =>
+const references = async (store: FinanceStore) => ({
+  accounts: await store.accounts(),
+  categories: await store.categories(),
+});
+
+const validate = (request: Request, store: FinanceStore) =>
   validateBody(
     request,
     createTransactionSchema,
-    (input) =>
-      referenceIssues(input, {
-        accounts: db.accounts.all(),
-        categories: db.categories.all(),
-      }),
+    async (input) => referenceIssues(input, await references(store)),
     "transaction",
   );
 
@@ -34,28 +37,31 @@ const missing = () => notFound("Transaction not found");
  * Thin shells: validate, delegate to tested functions and the store.
  * No filtering, paging or business rules live here.
  */
-export const transactionHandlers = [
-  http.get("*/api/transactions", ({ request }) => {
+export const transactionRoutes = [
+  route("GET", "/api/transactions", async ({ request, store }) => {
     const query = transactionQuerySchema.safeParse(searchParams(request));
     if (!query.success) return badRequest("Invalid query", query.error);
-    return HttpResponse.json(queryTransactions(db.transactions.all(), query.data));
+    return json(queryTransactions(await store.transactions.all(), query.data));
   }),
 
-  http.post("*/api/transactions", async ({ request }) => {
-    const result = await validate(request);
+  route("POST", "/api/transactions", async ({ request, store }) => {
+    const result = await validate(request, store);
     if ("error" in result) return result.error;
-    const created = db.transactions.insert({ id: newId("txn"), ...result.input });
-    return HttpResponse.json(created, { status: 201 });
+    const created = await store.transactions.insert({
+      id: store.newId("txn"),
+      ...result.input,
+    });
+    return json(created, 201);
   }),
 
   /**
    * Bulk import, all or nothing: every row is checked again here (the client
    * is never trusted), and one bad row stops the whole batch.
    */
-  http.post("*/api/transactions/import", async ({ request }) => {
+  route("POST", "/api/transactions/import", async ({ request, store }) => {
     const parsed = transactionImportSchema.safeParse(await readJson(request));
     if (!parsed.success) return badRequest("Invalid import", parsed.error);
-    const context = { accounts: db.accounts.all(), categories: db.categories.all() };
+    const context = await references(store);
     const issues = parsed.data.transactions.flatMap((input, i) =>
       referenceIssues(input, context).map((issue) => ({
         ...issue,
@@ -63,33 +69,32 @@ export const transactionHandlers = [
       })),
     );
     if (issues.length > 0) return unprocessable("Import breaks a rule", issues);
-    for (const input of parsed.data.transactions) {
-      db.transactions.insert({ id: newId("txn"), ...input });
-    }
-    return HttpResponse.json(
-      { imported: parsed.data.transactions.length },
-      { status: 201 },
-    );
+    await store.atomic(async (tx) => {
+      for (const input of parsed.data.transactions) {
+        await tx.transactions.insert({ id: tx.newId("txn"), ...input });
+      }
+    });
+    return json({ imported: parsed.data.transactions.length }, 201);
   }),
 
-  http.put<{ id: string }>("*/api/transactions/:id", async ({ request, params }) => {
-    const existing = db.transactions.find(params.id);
+  route("PUT", "/api/transactions/:id", async ({ request, params, store }) => {
+    const existing = await store.transactions.find(params.id ?? "");
     if (!existing) return missing();
-    const result = await validate(request);
+    const result = await validate(request, store);
     if ("error" in result) return result.error;
     // Editing amount or date keeps the link to the recurring payment it came from.
     const { recurringId } = existing;
-    return HttpResponse.json(
-      db.transactions.replace(params.id, {
-        id: params.id,
+    return json(
+      await store.transactions.replace(existing.id, {
+        id: existing.id,
         ...result.input,
         ...(recurringId && { recurringId }),
       }),
     );
   }),
 
-  http.delete<{ id: string }>("*/api/transactions/:id", ({ params }) => {
-    if (!db.transactions.remove(params.id)) return missing();
-    return new HttpResponse(null, { status: 204 });
+  route("DELETE", "/api/transactions/:id", async ({ params, store }) => {
+    if (!(await store.transactions.remove(params.id ?? ""))) return missing();
+    return noContent();
   }),
 ];

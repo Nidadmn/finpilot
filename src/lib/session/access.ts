@@ -1,0 +1,44 @@
+import { localizePath, type Locale } from "@/i18n/config";
+
+/** Pages anyone may open; every other page needs an account or the demo. */
+export const AUTH_PAGES = ["/login", "/signup"] as const;
+
+export type AccessInput = {
+  locale: Locale;
+  /** Path without the language, e.g. "/budgets". */
+  path: string;
+  search: string;
+  /** A session cookie is present. Only the server can tell if it is valid. */
+  signedIn: boolean;
+  demo: boolean;
+};
+
+/**
+ * Where a page request should go: on, or redirected. An optimistic check on
+ * cookies only; the API re-checks the session on every request.
+ */
+export function pageAccess(input: AccessInput): { redirect: string } | null {
+  const { locale, path, search, signedIn, demo } = input;
+  const isAuthPage = (AUTH_PAGES as readonly string[]).includes(path);
+
+  if (isAuthPage) {
+    return signedIn ? { redirect: localizePath("/", locale) } : null;
+  }
+  if (signedIn || demo) return null;
+
+  const back = localizePath(path, locale) + search;
+  return {
+    redirect: `${localizePath("/login", locale)}?next=${encodeURIComponent(back)}`,
+  };
+}
+
+/**
+ * Where to go after signing in. Only a path on this site is accepted, so a
+ * crafted link cannot send the user to another site ("//evil.com", "https:").
+ */
+export function safeNext(next: string | null | undefined, fallback: string): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
+    return fallback;
+  }
+  return next;
+}

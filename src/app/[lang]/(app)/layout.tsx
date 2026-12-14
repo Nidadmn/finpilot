@@ -1,3 +1,4 @@
+import { AccountMenu } from "@/components/layout/account-menu";
 import { Brand } from "@/components/layout/brand";
 import { DemoPanel } from "@/components/layout/demo-panel";
 import { LanguageSwitch } from "@/components/layout/language-switch";
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
           <div className="ml-auto flex items-center gap-2">
             <LanguageSwitch />
             <ThemeSwitch />
+            <AccountMenu />
           </div>
         </header>
         <main id="content" className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
