@@ -33,6 +33,11 @@ export const createTransactionSchema = transactionSchema.omit({
   recurringId: true,
 });
 
+/** A batch from a CSV import. */
+export const transactionImportSchema = z.object({
+  transactions: createTransactionSchema.array().min(1).max(1000),
+});
+
 /** What the form collects. The app supplies accountId and currency itself. */
 export const transactionFormSchema = createTransactionSchema
   .omit({ accountId: true, currency: true })

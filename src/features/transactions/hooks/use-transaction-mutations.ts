@@ -20,6 +20,14 @@ export function useCreateTransaction() {
   });
 }
 
+export function useImportTransactions() {
+  return useMutation({
+    mutationFn: (inputs: CreateTransactionInput[]) =>
+      transactionService.importMany(inputs),
+    meta,
+  });
+}
+
 export function useUpdateTransaction() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: CreateTransactionInput }) =>

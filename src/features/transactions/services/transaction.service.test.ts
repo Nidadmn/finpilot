@@ -182,3 +182,62 @@ describe("transactionService.update / remove", () => {
     expect((await apiError(service.remove("txn_015"))).status).toBe(404);
   });
 });
+
+describe("transactionService.importMany", () => {
+  const row = {
+    accountId: "acc_main",
+    categoryId: "food",
+    title: "Market",
+    amount: 4550,
+    currency: "TRY" as const,
+    type: "EXPENSE" as const,
+    date: monthRange("2026-11").start,
+  };
+
+  it("stores every row and reports how many", async () => {
+    const result = await service.importMany([row, { ...row, title: "Bakery" }]);
+    expect(result).toEqual({ imported: 2 });
+    const page = await service.list({ search: "bakery" });
+    expect(page.data.map((t) => t.title)).toEqual(["Bakery"]);
+    expect((await service.list()).meta.total).toBe(17);
+  });
+
+  it("stores nothing when one row breaks a rule, and names that row", async () => {
+    const error = await apiError(
+      service.importMany([row, { ...row, categoryId: "salary" }]),
+    );
+    expect(error.status).toBe(422);
+    expect(validationIssues(error).map((i) => i.path)).toEqual([
+      "transactions.1.categoryId",
+    ]);
+    expect((await service.list()).meta.total).toBe(15);
+  });
+
+  it("rejects an empty import with 400", async () => {
+    expect((await apiError(service.importMany([]))).status).toBe(400);
+  });
+});
+
+describe("transactionService.listAll", () => {
+  it("collects every page, newest first", async () => {
+    const extra = Array.from({ length: 120 }, (_, i) => ({
+      accountId: "acc_main",
+      categoryId: "food",
+      title: `Bulk ${i}`,
+      amount: 100,
+      currency: "TRY" as const,
+      type: "EXPENSE" as const,
+      date: monthRange("2026-09").start,
+    }));
+    await service.importMany(extra);
+    const all = await service.listAll();
+    expect(all).toHaveLength(135);
+    expect(new Set(all.map((t) => t.id)).size).toBe(135);
+    expect(all[0]?.id).toBe("txn_015");
+  });
+
+  it("applies the filters", async () => {
+    const all = await service.listAll({ type: "INCOME" });
+    expect(all.map((t) => t.id)).toEqual(["txn_009", "txn_008", "txn_001"]);
+  });
+});

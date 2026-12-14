@@ -2,6 +2,7 @@
 
 import { useFlash } from "@/components/ui/flash";
 import { AddTransactionDialog } from "@/features/transactions/components/add-transaction-dialog";
+import { TransactionCsvActions } from "@/features/transactions/components/transaction-csv-actions";
 import { ManageTransactions } from "@/features/transactions/components/manage-transactions";
 import { useTransactionFilters } from "@/features/transactions/hooks/use-transaction-filters";
 
@@ -14,7 +15,10 @@ export function TransactionsPageClient() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
         {flashNode}
-        <AddTransactionDialog onCreated={(t) => flash(`Added “${t.title}”.`)} />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <TransactionCsvActions filters={filters} onMessage={flash} />
+          <AddTransactionDialog onCreated={(t) => flash(`Added “${t.title}”.`)} />
+        </div>
       </div>
       <ManageTransactions
         filters={filters}
